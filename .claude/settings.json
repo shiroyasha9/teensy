@@ -1,0 +1,11 @@
+{
+	"permissions": {
+		"ask": [
+			"Bash(bun*db:migrate*)",
+			"Bash(bun*db:studio*)",
+			"Bash(bun run db *)",
+			"Bash(bun db *)",
+			"Bash(bun*drizzle-kit*)"
+		]
+	}
+}
