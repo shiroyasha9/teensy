@@ -172,7 +172,8 @@
 	--tint-mix: 0%;
 	--glow: 16%;
 	--snow: #fff;
-	--snow-shade: #c3cfea;
+	--snow-shade: #a9b8dc;
+	--snow-shadow: #0d0a2459;
 	--violet: #7c3aed;
 	--pink: #d0316d;
 	--blue: #2a6fdb;
@@ -237,19 +238,19 @@
 	--tile-ring: #fff;
 }
 
-/* The wallpapers of public/walls at 48 pixels wide: what the page and its glass show until the real ones are there. */
+/* The start wallpapers of public/walls at 48 pixels wide: what the page and its glass show until the real ones are there. */
 [data-wallpaper="dusk"] {
-	--behind: url("data:image/webp;base64,UklGRswAAABXRUJQVlA4IMAAAADQBgCdASowAB4APplAl0glpCIhNVQIALATCWQAtRtQwC+zRJgAc8jR8Wd+qySuyBd5ZuYLQKpANjzGBWShzKAA/tzMttE9BMaWorJlizPeQRTdO9ivKL8iri+3fh36LeZrWARQjsU0f1rggf5uW/+/N4ozPkAcAAtkNTbxc0dve9IJS5r7qItgP9lB+OVyNa0HcCEqBRR06R1G48arlsjbGITVy9FshyRrrMvpOosDBLkbXShGrdcXFBA7g4QQAAA=");
+	--behind: url("data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAABQBQCdASowAB4APyF4uFOtJyYitVv8AaAkCWIAwB+ThDOu7OZ/qo6WfIxi6cNcALxYKEAA/u7i5rkqr7C54wLSuSpUCofDd6jw3hoARe4B7hUpGRhJ49etonKsom5vhbLaliNWHfjFjlrQyvsGx1JJ2BeeMTFqn97Vt9YsqAA=");
 }
 [data-wallpaper="ember"] {
-	--behind: url("data:image/webp;base64,UklGRtwAAABXRUJQVlA4INAAAACwBwCdASowAB4APoEwkkglIyGhOqgAoBAJaACdMv/+MRw6cFWQTp6LmM63eRwMMmdy+V9csg1S8ORkMnyfjO3ghAhNQVoAAP75xjnCO+bGG+NRc5R8A8haeEPCxQA4enslvr/tTq7ltviQeEY+u3OOp6GRBl5Sc4aZISwiVvWxaqn/WQ/NxStixLn8bP07sZwJ17cS0l9Ppo2C4qWn0/jdPQYvmxtL/VOLqhYjqcCznQCGlD3EX/YxEgdR+mCtpTZkcgr4iA4xD1pSC7JVFpwA");
+	--behind: url("data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAACQBQCdASowAB4APzl+vlOvJ6cisBqqqeAnCWoAtRtChFgnRIYTOTRQ6MFSf+UepJT2T4PcgAD+7D58I8Sy3MGfyYAEfAU4ba0+HIzPZzue64IB5aJ9TbMS2xNq8guyjt9mhAcrwP7w4YIgXhhjeUm4KBlbrolq46qR5njekQP3NAmtQEtpPQ7gAAA=");
 }
 [data-wallpaper="lagoon"] {
-	--behind: url("data:image/webp;base64,UklGRsoAAABXRUJQVlA4IL4AAACQBwCdASowAB4APpk+mUgloyKhMBVdULATCWQAtvdVcUQE3/3n2JO2PWcPcYm8+/2EzP7xU/BCYeJqZqwxg86zuUEDcoAA/FGkw0QlZUQf/5JO5WrTeQjt/+Aw0bQDxpjOrcXMypSRZecOLiMHKYSvkD7h5hhTn+EG1AcYdMyAf80hgYxTg3Vd5K6v1AfyCTC34OrlGNy+C1T8l6Wm1FzExubQkw53C0AY4uBCDg2MZRIu1CkuDokRJgQKRQAA");
+	--behind: url("data:image/webp;base64,UklGRo4AAABXRUJQVlA4IIIAAADwBQCdASowAB4APzmItFOvKSSisBqtUeAnCWYAsOwG8pLmdKQAQrkBrwhgmlE0XK7QpQf+oEqoAADttmBEkOVha4yfH7X1Vpbm4G0Xbx/rMRjUCOc8Yhxud2QgeMmgQfIQMKyCFyDGPMzdGmJNSfgQi7sqcnpDc2exRdgX0b+MU2gA");
 }
 [data-wallpaper="mist"] {
 	--on-wall: #2b1a16;
-	--behind: url("data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAABwBQCdASowAB4APpE+mUglo6KhNVQMALASCWUAtDQLN0UMiWG9vOBIgVfhw77TtPxgU4WAAP6vbhtKDJYngcYTSTo4ElaszKNLNoTcky5SvIkRvXKF/WvMUF+2TSMedOwsmUbPIp4xbhCnK4pxlhbBaOCfJ679z8q89JxfAAA=");
+	--behind: url("data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAADwBACdASowAB4APzmMuVcvKSUpqrgMAeAnCWUAyJgLN0IVNuJ1fz31GFp1912TWgAA/FLbhR6icFvVycOqRW1DXys3mLCv1VOfyOX/DGx2cTXixRWwE9bcnbAyOUOOEPLTQ2iAAAA=");
 }
 
 [data-frost="clear"] {

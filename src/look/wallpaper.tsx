@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { preload } from "react-dom";
 import { loadImage } from "@/ui/load-image";
 import { pictureReady, showBehindGlass } from "./behind-glass";
 import { type Wallpaper as Name, wallpaperUrl } from "./look";
@@ -26,8 +27,11 @@ export function Wallpaper({ name }: { name: Name }) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const silk = useRef<Silk>(null);
 	// The picture follows only once the cloth hides it.
-	const [picture, setPicture] = useState(name);
+	const [picture, setPicture] = useState({ name, start: true });
 	const [moving, setMoving] = useState(false);
+	const soft = wallpaperUrl(picture.name, true, picture.start);
+	// The glass cannot start without it. React preloads the picture itself.
+	preload(soft, { as: "image" });
 
 	const changes = useRef(0);
 
@@ -39,10 +43,9 @@ export function Wallpaper({ name }: { name: Name }) {
 	const rest = useEffectEvent(async () => {
 		const sharp = image.current;
 		const change = changes.current;
-		const loaded = await Promise.all([
-			loadImage(wallpaperUrl(picture, true)),
-			sharp?.decode(),
-		]).catch(() => null);
+		const loaded = await Promise.all([loadImage(soft), sharp?.decode()]).catch(
+			() => null,
+		);
 		if (sharp && loaded && change === changes.current) {
 			showBehindGlass({ sharp, soft: loaded[0] });
 			setMoving(false);
@@ -57,31 +60,39 @@ export function Wallpaper({ name }: { name: Name }) {
 	});
 	const hang = useEffectEvent((module: SilkModule) => {
 		if (canvas.current && module && !silk.current) {
-			silk.current = module.hangSilk(canvas.current, picture, () => onStill());
+			silk.current = module.hangSilk(
+				canvas.current,
+				picture.name,
+				picture.start,
+				() => onStill(),
+			);
 		}
 		return silk.current;
 	});
-	/** The page has just opened: a breeze passes behind the glass. */
+	/** The page has just opened: the folds glide to where they stay. */
 	const greet = useEffectEvent((module: SilkModule) => {
 		if (silk.current) {
 			return;
 		}
 		const cloth = hang(module);
 		if (cloth) {
-			cloth.breeze();
+			cloth.glide();
 			follow(cloth);
+			setPicture({ name, start: false });
 		}
 	});
 	const change = useEffectEvent((module: SilkModule) => {
 		changes.current += 1;
 		const cloth = hang(module);
-		if (cloth?.moveTo(name)) {
+		const moves = cloth?.moveTo(name) ?? false;
+		if (cloth && moves) {
 			follow(cloth);
 		}
-		setPicture(name);
+		// Without the cloth it stays with the start pictures, which `--behind` shows too.
+		setPicture({ name, start: !moves });
 	});
 	const keepUp = useEffectEvent(() => {
-		if (name !== picture) {
+		if (name !== picture.name) {
 			void loadSilk().then(change);
 		} else if (!moving) {
 			void rest();
@@ -102,7 +113,7 @@ export function Wallpaper({ name }: { name: Name }) {
 		>
 			<img
 				ref={image}
-				src={wallpaperUrl(picture)}
+				src={wallpaperUrl(picture.name, false, picture.start)}
 				alt=""
 				className="absolute inset-0 size-full object-cover"
 			/>

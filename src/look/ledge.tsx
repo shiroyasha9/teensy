@@ -19,7 +19,7 @@ export type LedgeCanvas = HTMLCanvasElement & {
 };
 
 /** From the top of the canvas to the edge. The classes of the canvas put it there. */
-const ABOVE = 12;
+const ABOVE = 24;
 
 /**
  * Lets snow lie on `canvas`. The server also sends this function as text, to run before the app has loaded,
@@ -34,57 +34,89 @@ function settle(canvas: LedgeCanvas, above: number) {
 	const css = getComputedStyle(canvas);
 	const corner = Number.parseFloat(css.getPropertyValue("--corner"));
 	const depth = Number.parseFloat(css.getPropertyValue("--depth"));
-	const seeds = Array.from({ length: 4 }, () => Math.random() * 100);
-	const [a = 0, b = 0, c = 0, d = 0] = seeds;
-	/** Snow lies in long, low mounds: from about a third to all of the depth. */
-	const mound = (x: number) =>
-		0.6 +
-		0.25 * Math.sin(x / 97 + a) +
-		0.11 * Math.sin(x / 41 + b) +
-		0.04 * Math.sin(x / 13 + c);
+	const seed = Math.random() * 1000;
+	const ease = (t: number) => t * t * (3 - 2 * t);
+	const luck = (n: number) =>
+		Math.abs(Math.sin(n * 12.9898 + seed) * 43_758.5453) % 1;
+	/** Smooth chance from 0 to 1, with a new value every `length` points. */
+	const rough = (x: number, length: number) => {
+		const at = Math.floor(x / length);
+		const from = luck(at + length * 31);
+		return from + (luck(at + 1 + length * 31) - from) * ease(x / length - at);
+	};
+	/** Drifts of all widths, so that some places are deep and others almost bare. */
+	const drift = (x: number) =>
+		Math.min(
+			1,
+			0.12 +
+				1.6 *
+					(0.52 * rough(x, depth * 6.5) +
+						0.34 * rough(x, depth * 2.5) +
+						0.14 * rough(x, depth)) **
+						1.8,
+		);
 	let heights: number[] = [];
 	let dips: number[] = [];
 	/** The most that stays on each place. */
 	let most: number[] = [];
+	/** How far it reaches up from the edge and hangs over it, for each point of height. */
+	let rises: number[] = [];
+	let hangs: number[] = [];
 
 	const paint = () => {
-		const top = (i: number) => above + (dips[i] ?? 0) - (heights[i] ?? 0);
-		const last = heights.length - 1;
+		const snow = css.getPropertyValue("--snow");
+		const edge = (i: number) => above + (dips[i] ?? 0);
+		const tops = heights.map((h, i) => edge(i) - h * (rises[i] ?? 0));
+		const lips = heights.map((h, i) => edge(i) + h * (hangs[i] ?? 0));
+		const first = most.findIndex(Boolean);
+		const last = most.findLastIndex(Boolean);
+		/** The lower `part` of the snow, from 0 to 1. */
+		const layer = (part: number) => {
+			pen.beginPath();
+			for (let i = first; i <= last; i++) {
+				const [top = 0, lip = 0] = [tops[i], lips[i]];
+				pen.lineTo(i * step, lip - (lip - top) * part);
+			}
+			for (let i = last; i >= first; i--) {
+				pen.lineTo(i * step, lips[i] ?? 0);
+			}
+		};
 		pen.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
-		const shade = pen.createLinearGradient(0, above - depth, 0, above + 1.5);
-		shade.addColorStop(0.35, css.getPropertyValue("--snow"));
-		shade.addColorStop(1, css.getPropertyValue("--snow-shade"));
-		pen.fillStyle = shade;
-		pen.beginPath();
-		pen.moveTo(0, top(0));
-		for (let i = 1; i <= last; i++) {
-			pen.lineTo(i * step, top(i));
-		}
-		for (let i = last; i >= 0; i--) {
-			// It hangs over the edge a little where it is deep.
-			const hang = 0.16 + 0.12 * Math.sin((i * step) / 17 + b);
-			pen.lineTo(i * step, above + (dips[i] ?? 0) + (heights[i] ?? 0) * hang);
-		}
+		pen.save();
+		layer(1);
+		pen.shadowColor = css.getPropertyValue("--snow-shadow");
+		pen.shadowBlur = 5;
+		pen.shadowOffsetY = 3;
+		pen.fillStyle = snow;
 		pen.fill();
-		// Single flakes along the top, or it looks poured.
-		pen.fillStyle = css.getPropertyValue("--snow");
-		for (let i = 0; i <= last; i++) {
-			const luck = Math.abs(Math.sin(i * 12.9898 + d) * 43_758.5453) % 1;
-			const height = heights[i] ?? 0;
-			if (luck < 0.3 && height > 0.8) {
-				pen.globalAlpha = 0.5 + luck;
-				pen.beginPath();
-				pen.arc(
-					i * step + luck * 6,
-					top(i) + 0.5 - luck,
-					0.5 + luck * 2.6,
-					0,
-					Math.PI * 2,
-				);
-				pen.fill();
+		pen.shadowColor = "transparent";
+		// Powder, so that the edge is not cut out.
+		pen.strokeStyle = snow;
+		pen.globalAlpha = 0.3;
+		pen.stroke();
+		// From here on, only on the snow itself.
+		pen.globalCompositeOperation = "source-atop";
+		pen.fillStyle = css.getPropertyValue("--snow-shade");
+		pen.globalAlpha = 0.1;
+		for (let part = 0.72; part > 0; part -= 0.08) {
+			layer(part);
+			pen.fill();
+		}
+		for (let i = first; i <= last; i++) {
+			const deep = heights[i] ?? 0;
+			const [top = 0, lip = 0] = [tops[i], lips[i]];
+			// The light comes from the top left, so the right side of a drift is darker.
+			const slope =
+				((heights[i - 6] ?? deep) - (heights[i + 6] ?? deep)) / (12 * step);
+			pen.globalAlpha = Math.min(0.5, Math.max(0, slope * 1.3));
+			pen.fillRect(i * step - step / 2, top, step, lip - top);
+			// Grains that turn away from the light.
+			if (luck(i + 300) < 0.25) {
+				pen.globalAlpha = 0.45;
+				pen.fillRect(i * step, top + deep * luck(i + 600), 0.9, 0.9);
 			}
 		}
-		pen.globalAlpha = 1;
+		pen.restore();
 	};
 	const fit = () => {
 		const { clientWidth: width, clientHeight: height } = canvas;
@@ -92,7 +124,7 @@ function settle(canvas: LedgeCanvas, above: number) {
 		canvas.width = width * scale;
 		canvas.height = height * scale;
 		pen.scale(scale, scale);
-		const old = heights;
+		const old = { heights, most };
 		const places = Array.from(
 			{ length: Math.floor(width / step) + 1 },
 			(_, i) => i * step,
@@ -106,16 +138,21 @@ function settle(canvas: LedgeCanvas, above: number) {
 			// Nothing holds on where the corner gets steep.
 			const flat = Math.min(
 				1,
-				Math.max(0, (fromEnd(x) - corner * 0.5) / (corner * 2)),
+				Math.max(0, (fromEnd(x) - corner * 0.3) / (corner * 1.1)),
 			);
-			return depth * mound(x) * flat * flat * (3 - 2 * flat);
+			return depth * drift(x) * ease(flat);
 		});
-		// A dusting to begin with. Another size keeps what there is.
-		heights = most.map((m, i) =>
-			old.length
-				? Math.min(m, old[Math.floor((i * old.length) / most.length)] ?? 0)
-				: m * 0.5,
+		rises = places.map(
+			(x, i) => 0.9 + 0.14 * rough(x + 5000, 9) + 0.05 * luck(i + 7000),
 		);
+		// The lip hangs further in some places than in others.
+		hangs = places.map((x) => 0.06 + 0.34 * rough(x + 9000, 26) ** 2);
+		// A dusting to begin with. At another size each place stays as full as it was.
+		heights = most.map((m, i) => {
+			const at = Math.floor((i * old.most.length) / most.length);
+			const room = old.most[at];
+			return m * (room ? (old.heights[at] ?? 0) / room : 0.6);
+		});
 		paint();
 	};
 	canvas.edge = () => canvas.getBoundingClientRect().top + above;
@@ -132,7 +169,7 @@ function settle(canvas: LedgeCanvas, above: number) {
 			const room = most[i] ?? 0;
 			const free = room ? 1 - height / room : 0;
 			const near = 1 + Math.cos(((i - middle) / reach) * Math.PI);
-			heights[i] = height + size * 0.16 * near * Math.max(0, free);
+			heights[i] = height + size * depth * 0.02 * near * Math.max(0, free);
 		}
 		paint();
 		return true;
@@ -164,7 +201,7 @@ function Lying() {
 				aria-hidden="true"
 				// The script has given it a size by the time React looks.
 				suppressHydrationWarning
-				className="pointer-events-none absolute inset-x-0 -top-3 z-20 h-8 w-full [--corner:26px] [--depth:8px] max-phone:inset-x-3 max-phone:top-[calc(52px+env(safe-area-inset-top))] max-phone:w-[calc(100%-24px)] max-phone:[--corner:27px] max-phone:[--depth:6px]"
+				className="pointer-events-none absolute inset-x-0 -top-6 z-20 h-12 w-full [--corner:26px] [--depth:18px] max-phone:inset-x-3 max-phone:top-[calc(40px+env(safe-area-inset-top))] max-phone:w-[calc(100%-24px)] max-phone:[--corner:27px] max-phone:[--depth:10px]"
 			/>
 			<ScriptOnce>
 				{`(${String(settle)})(document.currentScript.previousElementSibling, ${ABOVE})`}
@@ -220,7 +257,7 @@ export function shakeSnow() {
 		const at = (from / heights.length) * 0.24 + Math.random() * 0.12;
 		clumps.push({ from, to, at });
 		const mass = before.slice(from, to).reduce((sum, h) => sum + h, 0);
-		for (let n = 0; n < mass / 4; n++) {
+		for (let n = 0; n < mass / 7; n++) {
 			const i = from + Math.floor(Math.random() * (to - from));
 			const high = Math.random();
 			grains.push({
@@ -237,6 +274,7 @@ export function shakeSnow() {
 	}
 	document.body.append(air);
 	const start = performance.now();
+	let sliding = true;
 	const draw = (now: number) => {
 		// The window got another size, so none of the places are right any more.
 		if (snow.now().heights !== heights) {
@@ -244,15 +282,19 @@ export function shakeSnow() {
 			return;
 		}
 		const seconds = (now - start) / 1000;
-		for (const { from, to, at } of clumps) {
-			const left = 1 - Math.min(1, Math.max(0, (seconds - at) / 0.09));
-			for (let i = from; i < to; i++) {
-				const height = before[i] ?? 0;
-				// A little of it always sticks.
-				heights[i] = height * (0.1 + 0.9 * left);
+		if (sliding) {
+			sliding = false;
+			for (const { from, to, at } of clumps) {
+				const left = 1 - Math.min(1, Math.max(0, (seconds - at) / 0.09));
+				sliding ||= left > 0;
+				for (let i = from; i < to; i++) {
+					const height = before[i] ?? 0;
+					// A little of it always sticks.
+					heights[i] = height * (0.1 + 0.9 * left);
+				}
 			}
+			snow.paint();
 		}
-		snow.paint();
 		pen.clearRect(0, 0, box.width, DROP);
 		let falling = false;
 		for (const g of grains) {

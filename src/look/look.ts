@@ -65,5 +65,6 @@ export const WALL_COLOR: Record<Wallpaper, string> = {
 	mist: "#d5b5a5",
 };
 
-export const wallpaperUrl = (name: Wallpaper, soft = false) =>
-	`/walls/${name}${soft ? "-soft" : ""}.jpg`;
+/** `start` is the wallpaper a page opens on, before its folds glide to where they stay. */
+export const wallpaperUrl = (name: Wallpaper, soft = false, start = false) =>
+	`/walls/${name}${start ? "-start" : ""}${soft ? "-soft" : ""}.jpg`;

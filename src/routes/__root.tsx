@@ -10,8 +10,8 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import type { CSSProperties, ReactNode } from "react";
 import { getLook } from "@/look/functions";
-import { readLook, WALL_COLOR, wallpaperUrl } from "@/look/look";
-import { LookProvider, useLook, wallpaperAt } from "@/look/look-provider";
+import { readLook, WALL_COLOR } from "@/look/look";
+import { LookProvider, useLook } from "@/look/look-provider";
 import { Wallpaper } from "@/look/wallpaper";
 import { Problem } from "@/window/visitor";
 import { SITE } from "./-page-head";
@@ -22,7 +22,7 @@ export const Route = createRootRouteWithContext<{
 }>()({
 	loader: () => getLook(),
 	staleTime: Number.POSITIVE_INFINITY,
-	head: ({ loaderData, matches }) => ({
+	head: () => ({
 		meta: [
 			{ charSet: "utf-8" },
 			{
@@ -67,16 +67,6 @@ export const Route = createRootRouteWithContext<{
 				href: "/blogs/rss.xml",
 			},
 			{ rel: "manifest", href: "/manifest.json" },
-			...(loaderData
-				? [false, true].map((soft) => ({
-						rel: "preload",
-						as: "image",
-						href: wallpaperUrl(
-							wallpaperAt(matches.at(-1)?.pathname ?? "", loaderData),
-							soft,
-						),
-					}))
-				: []),
 		],
 	}),
 	component: Root,
