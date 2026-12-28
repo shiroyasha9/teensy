@@ -1,8 +1,15 @@
 pre-commit:
+  piped: true
   commands:
-    check:
-      glob: "*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc,css}"
-      run: bun run biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+    lint:
+      priority: 1
+      glob: "*.{js,ts,cjs,mjs,jsx,tsx}"
+      run: bun run oxlint --fix --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    format:
+      priority: 2
+      glob: "*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc,css,yml,yaml,toml,html}"
+      run: bun run oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
 
 pre-push:

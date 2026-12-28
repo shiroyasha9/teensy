@@ -1,0 +1,174 @@
+import { customAlphabet } from "nanoid";
+
+export const DAY = 864e5;
+const MAX_ALIAS = 64;
+const MAX_URL = 2000;
+export const MAX_AT_ONCE = 50;
+
+// The first group are real paths. The others were kept back by the old app and still are.
+const RESERVED = new Set([
+	"_serverFn",
+	"_vercel",
+	"api",
+	"assets",
+	"walls",
+
+	"anuj",
+	"blogs",
+	"gh",
+	"google",
+	"login",
+	"me",
+	"mubin",
+	"multiple",
+	"protected",
+	"rick",
+	"rickroll",
+	"success",
+	"teensies",
+	"wa",
+	"zeno",
+]);
+
+const consonant = customAlphabet("bdfgjklmnprstvwyz", 1);
+const vowel = customAlphabet("aeiou", 1);
+const ending = customAlphabet("bdgklmnprstvxz", 1);
+
+/** A name you can say out loud, such as "zumikvol". One of 120 million, so nobody finds links by guessing. */
+export const newAlias = () =>
+	[consonant, vowel, consonant, vowel, ending, consonant, vowel, ending]
+		.map((letter) => letter())
+		.join("");
+
+// For new names only: 21 old links break these rules and must keep working.
+export function aliasProblem(alias: string) {
+	if (!alias) {
+		return "Give it a name";
+	}
+	if (!/^[\w-]+$/.test(alias)) {
+		return "Use letters, numbers, - and _";
+	}
+	if (alias.length > MAX_ALIAS) {
+		return `Use at most ${MAX_ALIAS} characters`;
+	}
+	return RESERVED.has(alias) ? `Teensy keeps /${alias} for itself` : "";
+}
+
+const PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
+
+/** `URL.parse`, which Safari has only since version 18. */
+export function parseUrl(text: string) {
+	try {
+		return new URL(text);
+	} catch {
+		return null;
+	}
+}
+
+/** The address to send a visitor to, or null when Teensy must not open it. */
+export function safeDestination(url: string) {
+	// A few old links were saved without a protocol.
+	const text = url.trim();
+	const parsed = parseUrl(
+		/^[a-z][a-z\d+.-]*:/i.test(text) ? text : `https://${text}`,
+	);
+	// Encoded, because a header with other characters in it fails.
+	return parsed && PROTOCOLS.has(parsed.protocol) ? parsed.href : null;
+}
+
+/** What is wrong with a new destination, or "" when it is fine. */
+export function urlProblem(url: string, ownHost: string) {
+	const parsed = parseUrl(url);
+	if (!(parsed && PROTOCOLS.has(parsed.protocol))) {
+		return "Teensy opens web, email and phone links only";
+	}
+	if (url.length > MAX_URL) {
+		return "That link is too long";
+	}
+	const host = parsed.host.replace(/^www\./, "");
+	return host === ownHost.replace(/^www\./, "")
+		? "That is already a Teensy link"
+		: "";
+}
+
+/** Adds the visitor's own query string to the destination, before its #fragment. */
+export function withQuery(url: string, query: string) {
+	const extra = query.replace(/^\?/, "");
+	if (!(extra && /^https?:/i.test(url))) {
+		return url;
+	}
+	const [address = "", ...fragment] = url.split("#");
+	const joiner = address.includes("?")
+		? /[?&]$/.test(address)
+			? ""
+			: "&"
+		: "?";
+	return [`${address}${joiner}${extra}`, ...fragment].join("#");
+}
+
+function asUrl(text: string) {
+	if (
+		/^(https?:\/\/[^\s.]+(\.|:\d)\S+|mailto:\S+@\S+|tel:\+?\d+)$/i.test(text)
+	) {
+		return text;
+	}
+	return /^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(text)
+		? `https://${text}`
+		: "";
+}
+
+export type Typed =
+	| { kind: "empty" }
+	| { kind: "words"; text: string }
+	| { kind: "url"; url: string; alias?: string }
+	| { kind: "phone"; url: string; number: string }
+	| { kind: "many"; urls: string[] }
+	| { kind: "refused"; why: string };
+
+export type TypedLink = Extract<Typed, { kind: "url" | "phone" }>;
+export const asLink = (typed: Typed): TypedLink | null =>
+	typed.kind === "url" || typed.kind === "phone" ? typed : null;
+
+/** Works out what was typed or pasted: a link, "name link", several links, a phone number, or words. */
+export function readInput(raw: string): Typed {
+	const text = raw.trim();
+	if (!text) {
+		return { kind: "empty" };
+	}
+	const parts = text.split(/\s+/);
+	const urls = parts.map(asUrl);
+	const [first = "", second = ""] = urls;
+	if (urls.length > 1 && urls.every(Boolean)) {
+		return urls.length > MAX_AT_ONCE
+			? { kind: "refused", why: `Paste at most ${MAX_AT_ONCE} links at once` }
+			: { kind: "many", urls };
+	}
+	if (urls.length === 1 && first) {
+		return { kind: "url", url: first };
+	}
+	if (parts.length === 2 && second) {
+		return { kind: "url", url: second, alias: parts[0]?.replace(/^\//, "") };
+	}
+	if (/^[a-z][a-z\d+.-]*:/i.test(text)) {
+		return {
+			kind: "refused",
+			why: "Teensy opens web, email and phone links only",
+		};
+	}
+	const digits = text.replace(/\D/g, "");
+	if (
+		/^\+?[\d\s()-]+$/.test(text) &&
+		digits.length >= 10 &&
+		digits.length <= 15
+	) {
+		// Ten digits without a country code is an Indian mobile number.
+		const full =
+			digits.length === 10 && !text.startsWith("+") ? `91${digits}` : digits;
+		return {
+			kind: "phone",
+			url: `https://wa.me/${full}`,
+			number: `+${full}`,
+		};
+	}
+	return { kind: "words", text };
+}

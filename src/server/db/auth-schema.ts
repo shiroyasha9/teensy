@@ -1,4 +1,3 @@
-import { relations } from "drizzle-orm";
 import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
@@ -10,7 +9,7 @@ export const users = pgTable("users", {
 	createdAt: timestamp("createdAt").defaultNow().notNull(),
 	updatedAt: timestamp("updatedAt")
 		.defaultNow()
-		.$onUpdate(() => /* @__PURE__ */ new Date())
+		.$onUpdate(() => new Date())
 		.notNull(),
 });
 
@@ -22,7 +21,7 @@ export const sessions = pgTable(
 		token: text("token").notNull().unique(),
 		createdAt: timestamp("createdAt").defaultNow().notNull(),
 		updatedAt: timestamp("updatedAt")
-			.$onUpdate(() => /* @__PURE__ */ new Date())
+			.$onUpdate(() => new Date())
 			.notNull(),
 		ipAddress: text("ipAddress"),
 		userAgent: text("userAgent"),
@@ -51,7 +50,7 @@ export const accounts = pgTable(
 		password: text("password"),
 		createdAt: timestamp("createdAt").defaultNow().notNull(),
 		updatedAt: timestamp("updatedAt")
-			.$onUpdate(() => /* @__PURE__ */ new Date())
+			.$onUpdate(() => new Date())
 			.notNull(),
 	},
 	(table) => [index("accounts_userId_idx").on(table.userId)],
@@ -67,27 +66,8 @@ export const verifications = pgTable(
 		createdAt: timestamp("createdAt").defaultNow().notNull(),
 		updatedAt: timestamp("updatedAt")
 			.defaultNow()
-			.$onUpdate(() => /* @__PURE__ */ new Date())
+			.$onUpdate(() => new Date())
 			.notNull(),
 	},
 	(table) => [index("verifications_identifier_idx").on(table.identifier)],
 );
-
-export const userRelations = relations(users, ({ many }) => ({
-	sessions: many(sessions),
-	accounts: many(accounts),
-}));
-
-export const sessionRelations = relations(sessions, ({ one }) => ({
-	users: one(users, {
-		fields: [sessions.userId],
-		references: [users.id],
-	}),
-}));
-
-export const accountRelations = relations(accounts, ({ one }) => ({
-	users: one(users, {
-		fields: [accounts.userId],
-		references: [users.id],
-	}),
-}));

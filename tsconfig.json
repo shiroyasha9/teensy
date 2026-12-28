@@ -1,44 +1,23 @@
 {
 	"compilerOptions": {
-		/* Base Options: */
-		"esModuleInterop": true,
 		"skipLibCheck": true,
-		"target": "es2022",
-		"allowJs": true,
+		"target": "es2023",
 		"resolveJsonModule": true,
 		"moduleDetection": "force",
 		"isolatedModules": true,
-		/* Strictness */
+		"verbatimModuleSyntax": false,
+		"allowImportingTsExtensions": true,
 		"strict": true,
 		"noUncheckedIndexedAccess": true,
-		"checkJs": true,
-		/* Bundled projects */
-		"lib": ["dom", "dom.iterable", "ES2022", "WebWorker"],
-		"types": ["@serwist/next/typings"],
+		"lib": ["dom", "dom.iterable", "ES2023"],
+		"types": ["vite/client", "node", "bun"],
 		"noEmit": true,
 		"module": "ESNext",
 		"moduleResolution": "Bundler",
 		"jsx": "react-jsx",
-		"plugins": [
-			{
-				"name": "next"
-			}
-		],
-		"incremental": true,
-		/* Path Aliases */
 		"paths": {
 			"@/*": ["./src/*"]
 		}
 	},
-	"include": [
-		"next-env.d.ts",
-		"**/*.ts",
-		"**/*.tsx",
-		"**/*.cjs",
-		"**/*.mjs",
-		"**/*.js",
-		".next/dev/types/**/*.ts",
-		".next/types/**/*.ts"
-	],
-	"exclude": ["node_modules", "public"]
+	"include": ["src", "scripts", "*.config.ts"]
 }

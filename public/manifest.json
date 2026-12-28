@@ -1,12 +1,12 @@
 {
-	"theme_color": "#faf33e",
-	"background_color": "#712fb9",
+	"theme_color": "#0c0a10",
+	"background_color": "#0c0a10",
 	"display": "standalone",
 	"scope": "/",
 	"start_url": "/",
 	"name": "Teensy",
-	"short_name": "teensy",
-	"description": "A Customizable URL shortener. Paste URL, give it a name, done!",
+	"short_name": "Teensy",
+	"description": "Long links, pinched short. Paste a link, give it a name, share it.",
 	"icons": [
 		{
 			"src": "/icon-192x192.png",

@@ -1,0 +1,33 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": [
+		"eslint",
+		"typescript",
+		"unicorn",
+		"oxc",
+		"react",
+		"jsx-a11y",
+		"import",
+		"promise"
+	],
+	"categories": { "correctness": "error" },
+	"options": { "typeAware": true },
+	"ignorePatterns": ["src/routeTree.gen.ts"],
+	"rules": {
+		"jsx-a11y/prefer-tag-over-role": "off",
+		"react/rules-of-hooks": "error",
+		"react/no-array-index-key": "error",
+		"unicorn/no-document-cookie": "error",
+		"unicorn/no-array-for-each": "error",
+		"typescript/no-explicit-any": "error",
+		"typescript/no-namespace": "error",
+		"typescript/no-non-null-assertion": "error",
+		"typescript/array-type": ["error", { "default": "array" }],
+		"import/no-namespace": "error",
+		"curly": "error",
+		"no-console": ["error", { "allow": ["error", "info"] }],
+		"no-empty": "error",
+		"no-empty-function": "error",
+		"require-await": "error"
+	}
+}

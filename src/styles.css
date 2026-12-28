@@ -1,0 +1,279 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+
+@theme {
+	--font-sans: "Geist Variable", system-ui, sans-serif;
+	--breakpoint-*: initial;
+	--breakpoint-phone: 761px;
+	--breakpoint-narrow: 901px;
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+	--animate-pinch: pinch 340ms var(--ease-in-out);
+
+	@keyframes pinch {
+		40% {
+			transform: scale(1.12, 0.78) rotate(-6deg);
+		}
+		70% {
+			transform: scale(0.97, 1.05);
+		}
+	}
+}
+
+@theme inline {
+	--color-ink: var(--ink);
+	--color-on-ink: var(--on-ink);
+	--color-dim: var(--dim);
+	--color-line: var(--line);
+	--color-key: var(--key);
+	--color-hover: var(--hover);
+	--color-on: var(--on);
+	--color-field: var(--field);
+	--color-bar: var(--bar);
+	--color-bar-empty: var(--bar-empty);
+	--color-bar-today: var(--bar-today);
+	--color-bad: var(--bad);
+	--color-danger: var(--danger);
+}
+
+:root {
+	color-scheme: light;
+	--ink: #241a20;
+	--on-ink: #fff;
+	--dim: #241a20b8;
+	--line: #241a201c;
+	--key: #241a2038;
+	--hover: #241a200d;
+	--on: #241a2017;
+	--field: #ffffff80;
+	--bar: #241a2052;
+	--bar-empty: #241a2014;
+	--bar-today: #d6381a;
+	--bad: #b3200d;
+	--danger: #c22a14;
+	/* Glass. The veil is the tint that keeps text readable on any wallpaper. */
+	--veil: 255 250 249;
+	--window-veil: 0.66;
+	--pane-veil: 0.74;
+	--edge: #ffffffd9;
+	--edge-soft: #ffffff59;
+	--float: #ffffff9c;
+	--menu: #fff9f8d1;
+	--tile-from: 78%;
+	--tile-to: 94%;
+	--tile-plain: linear-gradient(170deg, #1b161cb8, #1b161cd6);
+	--tile-ring: var(--ink);
+}
+
+[data-theme="dark"] {
+	color-scheme: dark;
+	--ink: #fff;
+	--on-ink: #17141a;
+	--dim: #ffffffa8;
+	--line: #ffffff1a;
+	--key: #ffffff47;
+	--hover: #ffffff0d;
+	--on: #ffffff1f;
+	--field: #ffffff14;
+	--bar: #ffffff61;
+	--bar-empty: #ffffff1c;
+	--bar-today: #fff;
+	--bad: #ff9b8c;
+	--veil: 26 23 29;
+	--window-veil: 0.6;
+	--pane-veil: 0.3;
+	--edge: #ffffff52;
+	--edge-soft: #ffffff14;
+	--float: #ffffff1f;
+	--menu: #2a262ed9;
+	--tile-from: 62%;
+	--tile-to: 84%;
+	--tile-plain: linear-gradient(170deg, #1b161c42, #1b161c66);
+	--tile-ring: #fff;
+}
+
+[data-frost="clear"] {
+	--window-veil: 0.5;
+	--pane-veil: 0.58;
+}
+[data-frost="frosted"] {
+	--window-veil: 0.8;
+	--pane-veil: 0.84;
+}
+[data-theme="dark"][data-frost="clear"] {
+	--window-veil: 0.42;
+	--pane-veil: 0.34;
+}
+[data-theme="dark"][data-frost="frosted"] {
+	--window-veil: 0.8;
+	--pane-veil: 0.2;
+}
+/* A wallpaper that works against the theme needs more tint, or the text fails 4.5:1. */
+[data-theme="dark"][data-wallpaper="mist"][data-frost] {
+	--window-veil: 0.76;
+	--pane-veil: 0.7;
+}
+[data-theme="dark"][data-wallpaper="ember"]:not([data-frost="frosted"]) {
+	--window-veil: 0.64;
+}
+[data-theme="light"][data-frost="clear"]:not([data-wallpaper="mist"]) {
+	--window-veil: 0.74;
+	--pane-veil: 0.74;
+}
+[data-theme="light"][data-frost="soft"]:not([data-wallpaper="mist"]) {
+	--window-veil: 0.74;
+}
+@media (prefers-reduced-transparency: reduce) {
+	:root:root:root {
+		--window-veil: 0.96;
+		--pane-veil: 0;
+		--menu: rgb(var(--veil));
+	}
+}
+
+@layer base {
+	html {
+		background: #0c0a10;
+		-webkit-text-size-adjust: 100%;
+	}
+	body {
+		@apply overflow-x-clip bg-[#0c0a10] font-sans text-sm/[1.45] text-ink antialiased;
+	}
+	button {
+		@apply cursor-pointer touch-manipulation disabled:cursor-default;
+		-webkit-tap-highlight-color: transparent;
+	}
+	::placeholder {
+		color: var(--dim);
+		opacity: 1;
+	}
+	:is(button, a):focus-visible {
+		@apply outline-2 outline-offset-1 outline-ink;
+	}
+}
+
+@layer components {
+	/* A hairline of light around a piece of glass, brightest at the top and bottom. */
+	.glass-edge::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		padding: 1px;
+		border-radius: inherit;
+		pointer-events: none;
+		opacity: 0.8;
+		background: linear-gradient(
+			180deg,
+			var(--edge),
+			var(--edge-soft) 30%,
+			var(--edge-soft) 70%,
+			var(--edge)
+		);
+		mask:
+			linear-gradient(#000 0 0) content-box exclude,
+			linear-gradient(#000 0 0);
+	}
+	.glass-window {
+		box-shadow:
+			0 0 0 0.5px #0009,
+			0 4px 10px #0000003d,
+			0 28px 70px -6px #00000085;
+	}
+	/* The glass is a layer behind its content: a filter on an ancestor would cut the blur of the glass inside it. */
+	.glass-surface {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		overflow: hidden;
+		border-radius: inherit;
+	}
+	.glass-surface:not([data-liquid-glass]) {
+		backdrop-filter: blur(30px);
+	}
+	.glass-surface::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: rgb(var(--veil) / var(--window-veil));
+	}
+	.glass-surface[data-kind="pane"]::after {
+		background: rgb(var(--veil) / var(--pane-veil));
+	}
+	.glass-float {
+		--thin: color-mix(in srgb, var(--float) 82%, #0000);
+		isolation: isolate;
+		background: linear-gradient(
+			var(--float),
+			var(--thin) 20%,
+			var(--thin) 80%,
+			var(--float)
+		);
+		backdrop-filter: blur(24px) saturate(1.5);
+		box-shadow:
+			0 0 0 0.5px #00000040,
+			0 6px 18px -6px #0000004d;
+	}
+	.glass-menu {
+		background: var(--menu);
+		backdrop-filter: blur(30px) saturate(1.6);
+		box-shadow:
+			0 0 0 0.5px #0006,
+			0 18px 50px -8px #0000008c;
+	}
+	.glass-tile {
+		color: #fff;
+		background: var(--tile-plain);
+		box-shadow:
+			0 1px 2px #0003,
+			0 6px 14px -6px #0006;
+		transition: background 140ms ease;
+	}
+	.glass-tile[data-tinted="true"] {
+		background: linear-gradient(
+			170deg,
+			color-mix(in srgb, var(--brand) var(--tile-from), #0000),
+			color-mix(in srgb, var(--brand) var(--tile-to), #0000)
+		);
+	}
+	@media (hover: hover) {
+		.glass-tile:hover {
+			background: #1b161c2e;
+		}
+		.glass-tile[data-tinted="true"]:hover {
+			background: linear-gradient(
+				170deg,
+				color-mix(in srgb, var(--brand) 76%, #fff2),
+				color-mix(in srgb, var(--brand) 92%, #0000)
+			);
+		}
+		[data-theme="light"] .glass-tile:not([data-tinted="true"]):hover {
+			background: #1b161cb0;
+		}
+	}
+	/* Rows fade out under the search field and the floating buttons. */
+	.fade-list {
+		scrollbar-width: none;
+		scroll-padding: 28px 0 76px;
+		mask: linear-gradient(
+			#0000,
+			#000 10px,
+			#000 calc(100% - 96px),
+			#0000 calc(100% - 22px)
+		);
+	}
+	.brand {
+		color: var(--brand, var(--ink));
+	}
+	[data-theme="dark"] .brand {
+		color: color-mix(in oklab, var(--brand, var(--ink)) 78%, #fff);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 1ms !important;
+		transition-duration: 1ms !important;
+	}
+}
