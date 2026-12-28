@@ -13,7 +13,7 @@ import type { Db } from "@/server/db";
 import { users } from "@/server/db/auth-schema";
 import { expiredTeensy, teensy, visit } from "@/server/db/schema";
 import { lockWith } from "./lock.server";
-import { aliasProblem, DAY, newAlias, urlProblem } from "./rules";
+import { aliasProblem, DAY, HOUR, newAlias, urlProblem } from "./rules";
 import { live } from "./visit.server";
 
 const DAYS_SHOWN = 30;
@@ -104,11 +104,11 @@ export type NewLink = {
 	url: string;
 	alias?: string;
 	password?: string;
-	expiresInDays?: number;
+	expiresInHours?: number;
 };
 
-const expiry = (days?: number) =>
-	days ? new Date(Date.now() + days * DAY) : null;
+const expiry = (hours?: number) =>
+	hours ? new Date(Date.now() + hours * HOUR) : null;
 
 export async function createLinks(
 	db: Db,
@@ -138,7 +138,7 @@ export async function createLinks(
 					url: link.url,
 					ownerId: input.ownerId,
 					...locks[i],
-					expiresAt: expiry(link.expiresInDays),
+					expiresAt: expiry(link.expiresInHours),
 				});
 				if (!row) {
 					throw new AliasTaken(link.alias ?? "");
@@ -189,7 +189,7 @@ export type LinkChange = {
 	url: string;
 	// In both: undefined keeps it, null removes it.
 	password?: string | null;
-	expiresInDays?: number | null;
+	expiresInHours?: number | null;
 };
 
 export async function updateLink(
@@ -217,9 +217,9 @@ export async function updateLink(
 				? await lockWith(input.password)
 				: { password: null, passwordHash: null };
 	const expires =
-		input.expiresInDays === undefined
+		input.expiresInHours === undefined
 			? {}
-			: { expiresAt: expiry(input.expiresInDays ?? undefined) };
+			: { expiresAt: expiry(input.expiresInHours ?? undefined) };
 	return db.transaction(async (tx) => {
 		if (input.alias !== now.slug) {
 			if (!(await isFree(tx, input.alias))) {

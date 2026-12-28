@@ -29,6 +29,9 @@ export const homeQuery = queryOptions({
 
 const FAILED = "Teensy could not be reached. Try again";
 
+// Outside the hook, because React Compiler skips a function with an import() in it.
+const loadQr = () => import("@/ui/qr");
+
 /** Copies text that may still be on its way. Safari only allows that when the copy starts inside the click. */
 async function copyText(text: string | Promise<string>) {
 	try {
@@ -65,8 +68,20 @@ export function useLinks() {
 	};
 	const refresh = () => client.invalidateQueries(homeQuery);
 	const short = (alias: string) => `${host}/${alias}`;
+	/** The address to print, which is never the http of a computer in development. */
+	const web = (alias: string) => `https://${host}${pathOf(alias)}`;
 	const address = (alias: string) =>
 		`${location.protocol}//${host}${pathOf(alias)}`;
+
+	const copy = async (alias: string, quiet = false) => {
+		const copied = await copyText(address(alias));
+		if (!(copied && quiet)) {
+			toast(
+				copied ? `Copied ${short(alias)}` : "Your browser blocked the copy",
+			);
+		}
+		return copied;
+	};
 
 	return {
 		...home,
@@ -91,14 +106,24 @@ export function useLinks() {
 			}
 			toast(`Opened ${site(link.url)} in a new tab`);
 		},
-		async copy(alias: string, quiet = false) {
-			const copied = await copyText(address(alias));
-			if (!(copied && quiet)) {
-				toast(
-					copied ? `Copied ${short(alias)}` : "Your browser blocked the copy",
-				);
+		web,
+		copy,
+		async saveQr(alias: string) {
+			const saved = await loadQr()
+				.then((qr) => qr.downloadQr(web(alias), alias))
+				.catch(() => false);
+			toast(
+				saved ? `Saved the QR code of ${alias}` : "The QR code was not saved",
+			);
+		},
+		/** The share sheet of the phone, or a plain copy where there is none. */
+		async share(alias: string) {
+			if (!navigator.share) {
+				await copy(alias);
+				return;
 			}
-			return copied;
+			// Rejects when the person closes the sheet.
+			await navigator.share({ url: address(alias) }).catch(() => null);
 		},
 		async create(draft: NewLink & { alias: string }) {
 			const made = send([draft]);

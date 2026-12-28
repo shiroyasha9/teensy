@@ -4,7 +4,7 @@ import { cn } from "./cn";
 export const PRESS =
 	"transition-transform duration-150 ease-out active:scale-[0.97]";
 const LOOK = {
-	main: "bg-ink text-on-ink disabled:opacity-45",
+	main: "pop disabled:opacity-45",
 	quiet: "bg-on",
 	danger: "bg-danger text-white",
 };

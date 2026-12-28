@@ -1,4 +1,3 @@
-import { ChevronLeft } from "lucide-react";
 import {
 	type FormEvent,
 	type ReactNode,
@@ -10,8 +9,10 @@ import { plural } from "@/links/format";
 import { aliasProblem } from "@/links/rules";
 import { unlock } from "@/links/use-links";
 import { Glass } from "@/look/glass";
+import { Snow } from "@/look/snow";
 import { Button, buttonClass } from "@/ui/button";
 import { Hand } from "@/ui/hand";
+import { Footer } from "./about";
 
 type Kind = "locked" | "expired" | "missing" | "blocked";
 
@@ -57,22 +58,17 @@ const Card = ({
 	children: ReactNode;
 }) => (
 	<main className="relative grid min-h-dvh grid-cols-1 place-items-center px-5 py-24 max-phone:px-4">
+		<Snow />
 		<div className="glass-window glass-edge relative isolate grid w-[min(430px,100%)] grid-cols-1 justify-items-center gap-2.5 rounded-[26px] px-9 pt-10 pb-[34px] text-center">
 			<Glass kind="window" />
 			<Hand pinch={pinch} className="mb-1.5 size-[76px]" />
 			{children}
 		</div>
-		<a
-			href="/"
-			className="glass-float glass-edge fixed top-5 left-5 flex h-[46px] items-center gap-[7px] rounded-full pr-[18px] pl-3 font-medium"
-		>
-			<ChevronLeft size={16} />
-			Teensy
-		</a>
+		<Footer className="fixed bottom-6" />
 	</main>
 );
 
-const Heading = ({ title, text }: { title: string; text: string }) => (
+const Heading = ({ title, text }: { title: ReactNode; text: string }) => (
 	<>
 		<h1 className="text-[25px] leading-[1.2] font-semibold tracking-[-0.03em] wrap-anywhere">
 			{title}
@@ -96,11 +92,16 @@ function Stopped({
 			text: `Whoever made ${host}/${slug} set it to expire. Ask them for a new link.`,
 		},
 		blocked: {
-			title: "This link is blocked",
-			text: "It does not lead to a web page, so Teensy won’t open it.",
+			title: "Teensy stopped this link",
+			text: "It does not lead to a web page, so nothing was opened. Ask the person who sent it what it was for.",
 		},
 		missing: {
-			title: `Nothing at ${host}/${slug}`,
+			title: (
+				<>
+					Nothing at {host}/<wbr />
+					{slug}
+				</>
+			),
 			text: "Check the spelling. Capital letters count.",
 		},
 	}[kind];
@@ -114,9 +115,11 @@ function Stopped({
 						? `/?new=${encodeURIComponent(JSON.stringify(slug))}`
 						: "/"
 				}
-				className={`${buttonClass()} mt-3`}
+				className={`${buttonClass("quiet")} mt-3`}
 			>
-				{free ? "Use this name for your link" : "Make your own short link"}
+				{free
+					? "Make your own link with this name"
+					: "Make your own short link"}
 			</a>
 		</>
 	);

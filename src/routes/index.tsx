@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { announceRelease } from "@/blog/latest";
 import { homeQuery } from "@/links/use-links";
 import { toast } from "@/ui/toast";
 import { Window } from "@/window/window";
@@ -40,5 +41,6 @@ function Home() {
 			history.replaceState(history.state, "", "/");
 		}
 	}, [error, claim]);
+	useEffect(() => announceRelease(), []);
 	return <Window key={data.user?.email ?? ""} claim={claim} />;
 }

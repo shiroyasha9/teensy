@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
+import { Route as BlogsIndexRouteImport } from './routes/blogs.index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as BlogsReleasesVersionRouteImport } from './routes/blogs.releases.$version'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -23,40 +25,64 @@ const SplatRoute = SplatRouteImport.update({
   path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogsIndexRoute = BlogsIndexRouteImport.update({
+  id: '/blogs/',
+  path: '/blogs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogsReleasesVersionRoute = BlogsReleasesVersionRouteImport.update({
+  id: '/blogs/releases/$version',
+  path: '/blogs/releases/$version',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/blogs/': typeof BlogsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/blogs/releases/$version': typeof BlogsReleasesVersionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/blogs': typeof BlogsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/blogs/releases/$version': typeof BlogsReleasesVersionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/blogs/': typeof BlogsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/blogs/releases/$version': typeof BlogsReleasesVersionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$' | '/api/auth/$'
+  fullPaths: '/' | '/$' | '/blogs/' | '/api/auth/$' | '/blogs/releases/$version'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$' | '/api/auth/$'
-  id: '__root__' | '/' | '/$' | '/api/auth/$'
+  to: '/' | '/$' | '/blogs' | '/api/auth/$' | '/blogs/releases/$version'
+  id:
+    | '__root__'
+    | '/'
+    | '/$'
+    | '/blogs/'
+    | '/api/auth/$'
+    | '/blogs/releases/$version'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
+  BlogsIndexRoute: typeof BlogsIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  BlogsReleasesVersionRoute: typeof BlogsReleasesVersionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -75,11 +101,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blogs/': {
+      id: '/blogs/'
+      path: '/blogs'
+      fullPath: '/blogs/'
+      preLoaderRoute: typeof BlogsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blogs/releases/$version': {
+      id: '/blogs/releases/$version'
+      path: '/blogs/releases/$version'
+      fullPath: '/blogs/releases/$version'
+      preLoaderRoute: typeof BlogsReleasesVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -88,7 +128,9 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
+  BlogsIndexRoute: BlogsIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  BlogsReleasesVersionRoute: BlogsReleasesVersionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

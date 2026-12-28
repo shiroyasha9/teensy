@@ -26,9 +26,11 @@ const BOX =
 	"h-[42px] w-full rounded-xl bg-field px-3 text-[15px] outline-0 inset-ring inset-ring-line focus:inset-ring-2 focus:inset-ring-ink max-phone:h-11 max-phone:text-base";
 const EXPIRY = [
 	["", "Never"],
-	["1", "In a day"],
-	["7", "In a week"],
-	["30", "In a month"],
+	["1", "In an hour"],
+	["8", "In 8 hours"],
+	["24", "In a day"],
+	["168", "In a week"],
+	["720", "In a month"],
 ] as const;
 
 function Field({
@@ -169,17 +171,19 @@ const Submit = ({
 	children,
 	disabled,
 	problem,
+	hint,
 }: {
 	children: ReactNode;
 	disabled: boolean;
 	problem: string;
+	hint?: string;
 }) => (
 	<div className="col-span-full mt-1 flex items-center gap-3.5">
 		<Button type="submit" disabled={disabled}>
 			{children}
 		</Button>
-		<p role="status" className="text-dim">
-			{problem}
+		<p role="status" className={problem ? "text-bad" : "text-dim"}>
+			{problem || hint}
 		</p>
 	</div>
 );
@@ -194,7 +198,7 @@ const nameProblem = (alias: string, links: Link[], self?: Link) => {
 };
 
 export type CreateHandle = {
-	save: (more?: { expiresInDays: number }) => void;
+	save: (more?: { expiresInHours: number }) => void;
 	focus: (field: "alias" | "password") => void;
 };
 
@@ -229,7 +233,7 @@ export function Create({
 		nameProblem(alias, links.links) ||
 		(address && !target ? "That is not a full link yet" : "");
 
-	const save = async (more?: { expiresInDays: number }) => {
+	const save = async (more?: { expiresInHours: number }) => {
 		if (problem || !target || busy) {
 			return;
 		}
@@ -238,7 +242,7 @@ export function Create({
 			url: target.url,
 			alias,
 			password: password || undefined,
-			expiresInDays: Number(expires) || undefined,
+			expiresInHours: Number(expires) || undefined,
 			...more,
 		});
 		setBusy(false);
@@ -255,6 +259,18 @@ export function Create({
 	}));
 
 	const short = links.short(alias).length;
+	const shorter = target && short < target.url.length && (
+		<div className="tinted grid gap-1.5 text-dim">
+			<div className="h-3 rounded-full bg-tint/30" />
+			<div
+				style={{
+					width: `${Math.max(4, (short / target.url.length) * 100)}%`,
+				}}
+				className="h-3 rounded-full bg-sun"
+			/>
+			{target.url.length} characters down to {short}
+		</div>
+	);
 	return (
 		<>
 			<header>
@@ -274,18 +290,7 @@ export function Create({
 					)}
 				</p>
 			</header>
-			{target && (
-				<div className="grid gap-1.5 text-dim">
-					<div className="h-3 rounded-full bg-bar-empty" />
-					<div
-						style={{
-							width: `${Math.max(4, Math.min(100, (short / target.url.length) * 100))}%`,
-						}}
-						className="h-3 rounded-full bg-ink"
-					/>
-					{target.url.length} characters down to {short}
-				</div>
-			)}
+			{typed && shorter}
 			<Form ref={form} onSave={() => save()}>
 				{!typed && (
 					<Field label="Goes to" wide>
@@ -311,10 +316,13 @@ export function Create({
 				<Submit
 					disabled={!!problem || !target || busy}
 					problem={problem || (refused.what === what ? refused.message : "")}
+					hint={links.user ? "" : "To change it later, sign in first."}
 				>
 					{busy ? "Creating…" : "Create and copy"}
 				</Submit>
 			</Form>
+			{/* Under the form, or it would push the fields down while you fill them in. */}
+			{!typed && shorter}
 		</>
 	);
 }
@@ -323,13 +331,18 @@ export function CreateMany({
 	urls,
 	links,
 	onDone,
+	ref,
 }: {
 	urls: string[];
 	links: Links;
 	onDone: () => void;
+	ref?: Ref<CreateHandle>;
 }) {
 	const [busy, setBusy] = useState(false);
 	const save = async () => {
+		if (busy) {
+			return;
+		}
 		setBusy(true);
 		const done = await links.createMany(urls);
 		setBusy(false);
@@ -337,6 +350,7 @@ export function CreateMany({
 			onDone();
 		}
 	};
+	useImperativeHandle(ref, () => ({ save, focus: () => undefined }));
 	return (
 		<>
 			<ul className="w-full min-w-0">
@@ -390,7 +404,7 @@ export function Edit({
 			change.password = password;
 		}
 		if (expires !== "keep" && (expires || link.expiresAt)) {
-			change.expiresInDays = Number(expires) || null;
+			change.expiresInHours = Number(expires) || null;
 		}
 		const result = await links.update(link, change);
 		setBusy(false);

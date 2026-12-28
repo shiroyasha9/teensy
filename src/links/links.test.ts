@@ -269,7 +269,7 @@ describe("changing links", () => {
 			password: "hunter22",
 			expiresAt: link.expiresAt,
 		});
-		await updateLink(db, { ...edit, password: null, expiresInDays: null });
+		await updateLink(db, { ...edit, password: null, expiresInHours: null });
 		expect(await read(link.id)).toMatchObject({
 			password: null,
 			passwordHash: null,

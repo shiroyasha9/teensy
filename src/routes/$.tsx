@@ -21,9 +21,10 @@ function moved(slug: string, search: URLSearchParams) {
 	if (slug === "protected" && search.get("slug")) {
 		return `/${encodeURIComponent(search.get("slug") ?? "")}`;
 	}
-	return /^(498|blogs|login|multiple|protected|success|teensies|wa)(\/|$)/.test(
-		slug,
-	)
+	if (/^blogs(\/|$)/.test(slug)) {
+		return "/blogs";
+	}
+	return /^(498|login|multiple|protected|success|teensies|wa)(\/|$)/.test(slug)
 		? "/"
 		: null;
 }

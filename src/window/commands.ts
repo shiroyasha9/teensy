@@ -1,6 +1,7 @@
 import {
 	ChartNoAxesColumn,
 	Clock,
+	Info,
 	Keyboard,
 	Lock,
 	LogIn,
@@ -23,6 +24,8 @@ export type Filter = {
 	icon: LucideIcon;
 	name: string;
 	test: (link: Link) => boolean;
+	/** What to say when there are none. */
+	none: string;
 };
 
 const FILTERS: Filter[] = [
@@ -31,18 +34,21 @@ const FILTERS: Filter[] = [
 		icon: Lock,
 		name: "Links with a password",
 		test: (l) => l.locked,
+		none: "None of your links has a password",
 	},
 	{
 		key: "command:ending",
 		icon: Clock,
 		name: "Links that expire",
 		test: (l) => l.expiresAt !== null,
+		none: "All your links stay forever",
 	},
 	{
 		key: "command:quiet",
 		icon: ChartNoAxesColumn,
 		name: "Links nobody opened this month",
 		test: (l) => sum(l.days) === 0,
+		none: "Every link was opened this month",
 	},
 ];
 
@@ -53,6 +59,7 @@ export const WAYS: ActionItem[] = [
 		kind: "way",
 		icon: Plus,
 		name: "Create link",
+		hue: "violet",
 		detail: "Copies it for you",
 		verb: "Create",
 		run: (pane) => pane.save(),
@@ -61,6 +68,7 @@ export const WAYS: ActionItem[] = [
 		key: "way:name",
 		kind: "way",
 		icon: Pencil,
+		hue: "blue",
 		name: "Choose the name",
 		detail: "",
 		verb: "Choose",
@@ -70,21 +78,34 @@ export const WAYS: ActionItem[] = [
 		key: "way:week",
 		kind: "way",
 		icon: Clock,
+		hue: "amber",
 		name: "Create for a week",
 		detail: "Then it stops working",
 		verb: "Create",
-		run: (pane) => pane.save({ expiresInDays: 7 }),
+		run: (pane) => pane.save({ expiresInHours: 7 * 24 }),
 	},
 	{
 		key: "way:password",
 		kind: "way",
 		icon: Lock,
+		hue: "teal",
 		name: "Add a password",
 		detail: "Asked before it opens",
 		verb: "Choose",
 		run: (pane) => pane.focus("password"),
 	},
 ];
+
+export const createAll = (count: number): ActionItem => ({
+	key: "way:all",
+	kind: "way",
+	icon: Plus,
+	hue: "violet",
+	name: `Create ${count} links`,
+	detail: "Each one gets its own name",
+	verb: "Create",
+	run: (pane) => pane.save(),
+});
 
 /** The commands for this person, in the order of the list. */
 export function commandsFor({
@@ -108,6 +129,7 @@ export function commandsFor({
 		!user && {
 			key: "command:sign-in",
 			icon: LogIn,
+			hue: "violet",
 			name: "Sign in with Google",
 			detail: "Keep and change your links",
 			find: "login account register",
@@ -117,15 +139,16 @@ export function commandsFor({
 		{
 			key: "command:new",
 			icon: Plus,
+			hue: "pink",
 			name: "New link",
 			detail: "Or paste the address above",
 			find: "create make shorten add",
-			verb: "Start",
 			run: (pane) => pane.enter(),
 		},
 		user && {
 			key: "command:account",
 			icon: UserIcon,
+			hue: "blue",
 			name: "Account",
 			detail: user.name,
 			find: "profile email delete me settings",
@@ -134,41 +157,62 @@ export function commandsFor({
 		{
 			key: "command:look",
 			icon: Palette,
+			hue: "teal",
 			name: "Appearance",
-			detail: "Theme, wallpaper, glass",
-			find: "dark light theme wallpaper frost glass background colour color settings",
-			verb: "Change",
+			detail: "Theme, wallpaper, glass, snow",
+			find: "dark light theme wallpaper frost glass snow background colour color settings",
 			run: (pane) => pane.enter(),
 		},
 		{
 			key: "command:theme",
 			icon: dark ? Sun : Moon,
+			hue: "amber",
+			instant: true,
 			name: dark ? "Use light mode" : "Use dark mode",
 			detail: "",
 			find: "theme appearance",
 			verb: "Switch",
 			run: () => to.changeLook({ theme: dark ? "light" : "dark" }),
 		},
-		...(user ? FILTERS : []).map((filter) => ({
-			key: filter.key,
-			icon: filter.icon,
-			name: filter.name,
-			detail: plural(links.filter(filter.test).length, "link"),
-			find: "filter show expire unused quiet",
-			verb: "Show",
-			run: () => to.filterBy(filter),
-		})),
+		...FILTERS.map((filter) => {
+			const found = links.filter(filter.test).length;
+			return (
+				!!user &&
+				found > 0 && {
+					key: filter.key,
+					icon: filter.icon,
+					hue: "slate" as const,
+					instant: true,
+					name: filter.name,
+					detail: plural(found, "link"),
+					find: "filter show expire unused quiet",
+					verb: "Show",
+					run: () => to.filterBy(filter),
+				}
+			);
+		}),
 		!phone && {
 			key: "command:keys",
 			icon: Keyboard,
+			hue: "slate",
 			name: "Keyboard shortcuts",
 			detail: "",
 			find: "help keys",
 			run: to.show,
 		},
+		{
+			key: "command:about",
+			icon: Info,
+			hue: "pink",
+			name: "About Teensy",
+			detail: "What’s new, apps, who made it",
+			find: "help contact privacy changelog blog release news github coffee android extension vscode",
+			run: to.show,
+		},
 		user && {
 			key: "command:sign-out",
 			icon: LogOut,
+			hue: "slate",
 			name: "Sign out",
 			detail: user.email,
 			find: "logout leave exit",

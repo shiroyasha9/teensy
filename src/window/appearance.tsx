@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
 	FROSTS,
+	SNOW,
 	THEMES,
 	WALLPAPERS,
 	wallpaperOf,
@@ -62,6 +63,13 @@ export function Appearance() {
 					names={FROSTS}
 					now={look.frost}
 					onPick={(frost) => change({ frost })}
+				/>
+			</Group>
+			<Group name="Snow">
+				<Segments
+					names={SNOW}
+					now={look.snow}
+					onPick={(snow) => change({ snow })}
 				/>
 			</Group>
 			<Group name="Wallpaper">

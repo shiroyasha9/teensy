@@ -1,6 +1,7 @@
 import { customAlphabet } from "nanoid";
 
-export const DAY = 864e5;
+export const HOUR = 36e5;
+export const DAY = 24 * HOUR;
 const MAX_ALIAS = 64;
 const MAX_URL = 2000;
 export const MAX_AT_ONCE = 50;

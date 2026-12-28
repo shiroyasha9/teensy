@@ -10,7 +10,8 @@ export function useSession(google: boolean) {
 	const client = useQueryClient();
 	const refresh = () => client.invalidateQueries(homeQuery);
 	return {
-		signIn: async () => {
+		/** `claim` is the name of a link the person was about to make. */
+		signIn: async (claim?: string) => {
 			if (import.meta.env.DEV && !google) {
 				await auth.signIn.email({
 					email: "asha@example.com",
@@ -23,7 +24,7 @@ export function useSession(google: boolean) {
 			const answer = await auth.signIn
 				.social({
 					provider: "google",
-					callbackURL: "/",
+					callbackURL: claim ? `/?${new URLSearchParams({ new: claim })}` : "/",
 					errorCallbackURL: "/",
 				})
 				.catch(() => null);

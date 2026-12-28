@@ -2,6 +2,7 @@ import {
 	ArrowUpRight,
 	ChevronLeft,
 	Copy,
+	Download,
 	Keyboard,
 	LogOut,
 	Palette,
@@ -24,17 +25,30 @@ import { useSession } from "@/links/session";
 import { type Link, useLinks } from "@/links/use-links";
 import { Glass } from "@/look/glass";
 import { useLook } from "@/look/look-provider";
+import { Snow } from "@/look/snow";
+import { Avatar } from "@/ui/avatar";
 import { Button, IconButton, PRESS } from "@/ui/button";
+import { confetti } from "@/ui/confetti";
 import { Hand } from "@/ui/hand";
 import { Keys } from "@/ui/keys";
+import { undoLast } from "@/ui/toast";
 import { isPhone, usePhone } from "@/ui/use-phone";
+import { Wordmark } from "@/ui/wordmark";
+import { About, Footer } from "./about";
 import { Account } from "./account";
 import { Appearance } from "./appearance";
-import { commandsFor, type Filter, matches, WAYS } from "./commands";
+import { commandsFor, createAll, type Filter, matches, WAYS } from "./commands";
 import { Detail } from "./detail";
 import { Create, type CreateHandle, CreateMany, Edit } from "./link-form";
 import { Menu, type MenuAction } from "./menu";
-import { type Item, type LinkItem, type Pane, Rows, Tiles } from "./rows";
+import {
+	type Item,
+	type LinkItem,
+	type Pane,
+	Rows,
+	runsOnClick,
+	Tiles,
+} from "./rows";
 import { GoogleMark, Shortcuts, SignedOut, Text } from "./texts";
 import { Title } from "./title";
 
@@ -47,6 +61,26 @@ const asItem = (link: Link): LinkItem => ({
 	kind: "link",
 	link,
 });
+
+/** Google sign-in leaves the page, and what was typed has to survive that. */
+const draftText = {
+	save(text: string) {
+		try {
+			sessionStorage.setItem("draft", text);
+		} catch {
+			// The browser blocks storage. The text is lost, the sign-in still works.
+		}
+	},
+	take() {
+		try {
+			const text = sessionStorage.getItem("draft");
+			sessionStorage.removeItem("draft");
+			return text;
+		} catch {
+			return null;
+		}
+	},
+};
 
 const isField = (target: EventTarget | null) =>
 	target instanceof HTMLElement &&
@@ -125,14 +159,16 @@ export function Window({ claim }: { claim?: string }) {
 			}
 		},
 	};
-	const signIn = async () => {
-		setSigningIn(true);
-		await session.signIn().catch(() => null);
-		setSigningIn(false);
-	};
 
 	const typed = readInput(text);
 	const making = asLink(typed);
+	const signIn = async () => {
+		setSigningIn(true);
+		// Not the words that found this command.
+		draftText.save(making || typed.kind === "many" ? text : "");
+		await session.signIn(claim).catch(() => null);
+		setSigningIn(false);
+	};
 	const words = text.trim();
 	const onlyCommands = words.startsWith("/");
 	const all = links.links;
@@ -176,7 +212,10 @@ export function Window({ claim }: { claim?: string }) {
 				],
 			];
 		}
-		if (typed.kind === "many" || typed.kind === "refused") {
+		if (typed.kind === "many") {
+			return [["New links", [createAll(typed.urls.length)]]];
+		}
+		if (typed.kind === "refused") {
 			return [];
 		}
 		if (filter) {
@@ -198,7 +237,7 @@ export function Window({ claim }: { claim?: string }) {
 		const rest = all.filter((l) => !(user && pinned.includes(l))).map(asItem);
 		return user
 			? [
-					["Everything else", rest],
+					[tiles.length ? "Everything else" : "Your links", rest],
 					["Commands", commands],
 				]
 			: [
@@ -231,7 +270,7 @@ export function Window({ claim }: { claim?: string }) {
 	};
 	const click = (next: Item) => {
 		pick(next);
-		if (next.kind === "way") {
+		if (runsOnClick(next)) {
 			next.run(paneActions);
 		} else if (phone) {
 			setInPane(true);
@@ -247,6 +286,13 @@ export function Window({ claim }: { claim?: string }) {
 		setEditing(false);
 		setInPane(false);
 	};
+	const party = () => {
+		setPinch(true);
+		setTimeout(() => setPinch(false), 400);
+		if (pane.current) {
+			confetti(isPhone() ? document.body : pane.current);
+		}
+	};
 	const created = (made: Link) => {
 		reset();
 		setSelectedKey(`link:${made.id}`);
@@ -255,8 +301,7 @@ export function Window({ claim }: { claim?: string }) {
 		} else {
 			focusInput();
 		}
-		setPinch(true);
-		setTimeout(() => setPinch(false), 400);
+		party();
 	};
 
 	const actions: MenuAction[] = link
@@ -273,6 +318,11 @@ export function Window({ claim }: { claim?: string }) {
 					keys: "⌘ C",
 					key: "c",
 					run: () => links.copy(link.alias),
+				},
+				{
+					icon: Download,
+					name: "Download QR code",
+					run: () => links.saveQr(link.alias),
 				},
 				...(user
 					? [
@@ -366,6 +416,10 @@ export function Window({ claim }: { claim?: string }) {
 			return;
 		}
 		if (e.key === "Escape") {
+			// Closes the list of a select, and must not close the form with it.
+			if (e.target instanceof HTMLSelectElement) {
+				return;
+			}
 			if (editing || (isField(e.target) && !inInput)) {
 				setEditing(false);
 				focusInput();
@@ -376,6 +430,15 @@ export function Window({ claim }: { claim?: string }) {
 		}
 		if (isField(e.target) && !inInput) {
 			return;
+		}
+		if (cmd && e.key === "z" && !text) {
+			if (undoLast()) {
+				e.preventDefault();
+			}
+			return;
+		}
+		if (e.key === "?" && !text && !phone) {
+			return take(() => show("keys"));
 		}
 		if (e.key === "Backspace" && !text && filter && !cmd) {
 			return setFilter(null);
@@ -434,8 +497,8 @@ export function Window({ claim }: { claim?: string }) {
 	}, []);
 
 	const start = useEffectEvent(() => {
-		// Typed before React was ready.
-		const early = input.current?.value;
+		// Typed before React was ready, or before signing in.
+		const early = input.current?.value || draftText.take();
 		if (early) {
 			type(early);
 		}
@@ -463,7 +526,15 @@ export function Window({ claim }: { claim?: string }) {
 					title={`${typed.urls.length} links`}
 					text="Each one gets its own name."
 				>
-					<CreateMany urls={typed.urls} links={links} onDone={home} />
+					<CreateMany
+						ref={form}
+						urls={typed.urls}
+						links={links}
+						onDone={() => {
+							home();
+							party();
+						}}
+					/>
 				</Text>
 			);
 		}
@@ -472,10 +543,21 @@ export function Window({ claim }: { claim?: string }) {
 				<Text title="That link can’t be shortened" text={`${typed.why}.`} />
 			);
 		}
+		if (!item && filter && !words) {
+			return (
+				<div className="grid h-full place-content-center justify-items-center gap-4 text-center">
+					<Hand className="size-[88px]" />
+					<Title>{filter.none}</Title>
+					<Button look="quiet" onClick={home}>
+						Back to all links
+					</Button>
+				</div>
+			);
+		}
 		if (!item) {
 			return (
 				<Text
-					title={`No match for ${words || filter?.name}`}
+					title={`No match for ${words}`}
 					text="To create a link with this name, paste an address after it."
 				/>
 			);
@@ -503,7 +585,7 @@ export function Window({ claim }: { claim?: string }) {
 					}}
 				/>
 			) : (
-				<Detail key={item.key} link={item.link} links={links} />
+				<Detail key={item.key} link={item.link} links={links} onEdit={edit} />
 			);
 		}
 		switch (item.key) {
@@ -527,6 +609,8 @@ export function Window({ claim }: { claim?: string }) {
 				return <Appearance />;
 			case "command:keys":
 				return <Shortcuts />;
+			case "command:about":
+				return <About />;
 			case "command:sign-out":
 				return (
 					<Text
@@ -545,12 +629,19 @@ export function Window({ claim }: { claim?: string }) {
 		}
 	};
 
-	const verb = item?.kind === "link" ? "Open" : item?.verb;
+	// On a phone a tap on a command has already shown what it does.
+	const verb =
+		item?.kind === "link"
+			? "Open"
+			: phone && item?.kind === "command"
+				? undefined
+				: item?.verb;
 	// A phone shows one side at a time. With an empty list, all there is to say is on the right.
 	const paneFirst = inPane || !item;
 	const today = all.reduce((n, l) => n + (l.days.at(-1) ?? 0), 0);
 	return (
-		<main className="relative grid min-h-dvh place-items-center p-7 max-phone:block max-phone:p-0">
+		<main className="relative flex min-h-dvh flex-col items-center justify-center gap-3.5 p-6 max-phone:block max-phone:p-0">
+			{!phone && <Snow />}
 			<h1 className="sr-only">Teensy</h1>
 			<p className="sr-only" aria-live="polite">
 				{selectedKey &&
@@ -559,7 +650,7 @@ export function Window({ claim }: { claim?: string }) {
 						? `${item.link.alias}, ${pretty(item.link.url)}`
 						: item.name)}
 			</p>
-			<div className="glass-window glass-edge relative isolate flex h-[min(700px,calc(100dvh-56px))] w-[min(1060px,100%)] flex-col rounded-[26px] max-phone:h-dvh max-phone:w-full max-phone:rounded-none max-phone:pt-[env(safe-area-inset-top)] max-phone:after:hidden">
+			<div className="glass-window glass-edge relative isolate flex h-[min(700px,calc(100dvh-106px))] w-[min(1060px,100%)] flex-col rounded-[26px] max-phone:h-dvh max-phone:w-full max-phone:rounded-none max-phone:pt-[env(safe-area-inset-top)] max-phone:after:hidden">
 				<Glass kind="window" />
 				<div className="flex h-[68px] flex-none items-center gap-3.5 pr-5 pl-[22px] max-phone:h-[62px] max-phone:pr-3.5 max-phone:pl-4">
 					<Hand pinch={pinch} className="size-[30px]" />
@@ -616,10 +707,11 @@ export function Window({ claim }: { claim?: string }) {
 					>
 						{!(user || words) && (
 							<div className="hidden gap-2 px-3 pt-[18px] pb-3.5 max-phone:grid">
+								<Wordmark className="mb-1 h-7" />
 								<Title>Long links, pinched short.</Title>
 								<p className="max-w-[34ch] text-dim">
 									Paste one above and it’s ready to share, no account needed.
-									Sign in to keep your links.
+									Sign in first to keep your links.
 								</p>
 							</div>
 						)}
@@ -672,9 +764,9 @@ export function Window({ claim }: { claim?: string }) {
 						aria-label="Your account"
 						aria-expanded={menu === "account"}
 						onClick={() => setMenu(menu === "account" ? null : "account")}
-						className={`${FLOAT} left-[18px] w-[46px] text-base font-semibold ${PRESS}`}
+						className={`${FLOAT} left-[18px] w-[46px] p-1 ${PRESS}`}
 					>
-						{user.name[0]}
+						<Avatar user={user} className="size-full text-base" />
 					</button>
 				) : (
 					<button
@@ -714,6 +806,10 @@ export function Window({ claim }: { claim?: string }) {
 					<Menu key={menu} side={menu} {...menus[menu]} onClose={closeMenu} />
 				)}
 			</div>
+			<Footer
+				home={{ onHome: home, onAbout: () => show("about") }}
+				className="max-phone:hidden"
+			/>
 		</main>
 	);
 }

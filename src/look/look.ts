@@ -11,12 +11,25 @@ export const WALLPAPERS = {
 	mist: "Mist",
 } as const;
 
+export const SNOW = {
+	winter: "In winter",
+	always: "Always",
+	off: "Off",
+} as const;
+
 export type Theme = keyof typeof THEMES;
 export type Frost = keyof typeof FROSTS;
 export type Wallpaper = keyof typeof WALLPAPERS;
 
+export type Snow = keyof typeof SNOW;
+
 /** What someone picked. No wallpaper means the one that belongs to the theme. */
-export type Look = { theme: Theme; frost: Frost; wallpaper: Wallpaper | null };
+export type Look = {
+	theme: Theme;
+	frost: Frost;
+	wallpaper: Wallpaper | null;
+	snow: Snow;
+};
 
 export const LOOK_COOKIE = "look";
 
@@ -24,16 +37,22 @@ const oneOf = <T extends string>(set: Record<T, string>, value?: string) =>
 	value && Object.hasOwn(set, value) ? (value as T) : undefined;
 
 export function readLook(cookie = ""): Look {
-	const [theme, frost, wallpaper] = cookie.split(".");
+	const [theme, frost, wallpaper, snow] = cookie.split(".");
 	return {
 		theme: oneOf(THEMES, theme) ?? "dark",
 		frost: oneOf(FROSTS, frost) ?? "soft",
 		wallpaper: oneOf(WALLPAPERS, wallpaper) ?? null,
+		snow: oneOf(SNOW, snow) ?? "winter",
 	};
 }
 
-export const writeLook = ({ theme, frost, wallpaper }: Look) =>
-	[theme, frost, wallpaper ?? ""].join(".");
+export const writeLook = ({ theme, frost, wallpaper, snow }: Look) =>
+	[theme, frost, wallpaper ?? "", snow].join(".");
+
+/** Winter is December and January, in UTC so that the server and the browser agree. */
+export const snows = ({ snow }: Look) =>
+	snow === "always" ||
+	(snow === "winter" && new Date().getUTCMonth() % 11 === 0);
 
 export const wallpaperOf = ({ theme, wallpaper }: Look): Wallpaper =>
 	wallpaper ?? (theme === "dark" ? "dusk" : "mist");

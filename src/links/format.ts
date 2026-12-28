@@ -1,5 +1,5 @@
 import type { Link } from "./functions";
-import { DAY, parseUrl } from "./rules";
+import { DAY, HOUR, parseUrl } from "./rules";
 
 export const pretty = (url: string) =>
 	url
@@ -29,8 +29,23 @@ export function expiryText({ expiresAt }: Link) {
 	if (expiresAt === null) {
 		return "Never";
 	}
-	const left = Math.ceil((expiresAt - Date.now()) / DAY);
-	return left <= 0 ? "Expired" : `In ${plural(left, "day")}`;
+	const left = expiresAt - Date.now();
+	if (left <= 0) {
+		return "Expired";
+	}
+	return left < DAY
+		? `In ${plural(Math.ceil(left / HOUR), "hour")}`
+		: `In ${plural(Math.ceil(left / DAY), "day")}`;
+}
+
+/** Red when it has stopped working, amber in its last week. */
+export function expiryColor({ expiresAt }: Link) {
+	const left =
+		expiresAt === null ? Number.POSITIVE_INFINITY : expiresAt - Date.now();
+	if (left <= 0) {
+		return "text-bad";
+	}
+	return left < 7 * DAY ? "text-warn" : "";
 }
 
 export function lastOpened({ days, total }: Link) {

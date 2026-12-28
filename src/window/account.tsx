@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { dateText, plural, sum } from "@/links/format";
 import type { Links, User } from "@/links/use-links";
+import { Avatar } from "@/ui/avatar";
 import { Bars } from "@/ui/bars";
 import { Button } from "@/ui/button";
 import { Fact, Title } from "./title";
@@ -24,9 +25,7 @@ export function Account({
 	return (
 		<>
 			<header className="flex items-center gap-4">
-				<span className="grid size-14 flex-none place-items-center rounded-full bg-on text-[22px] font-semibold">
-					{user.name[0]}
-				</span>
+				<Avatar user={user} className="size-14 text-[22px]" />
 				<div>
 					<Title>{user.name}</Title>
 					<p className="mt-0.5 text-dim">{user.email}</p>

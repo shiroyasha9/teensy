@@ -25,6 +25,7 @@ export type { Link, LinkChange, NewLink };
 export type User = {
 	name: string;
 	email: string;
+	image: string | null;
 	since: number;
 };
 
@@ -62,6 +63,7 @@ export const getHome = createServerFn().handler(async () => {
 		? {
 				name: found.name,
 				email: found.email,
+				image: found.image ?? null,
 				since: found.createdAt.getTime(),
 			}
 		: null;
@@ -75,12 +77,12 @@ export const getHome = createServerFn().handler(async () => {
 });
 
 const password = z.string().max(200);
-const days = z.number().int().min(1).max(3650);
+const hours = z.number().int().min(1).max(87_600);
 const newLink = z.object({
 	url: z.string(),
 	alias: z.string().optional(),
 	password: password.optional(),
-	expiresInDays: days.optional(),
+	expiresInHours: hours.optional(),
 });
 
 export const create = createServerFn({ method: "POST" })
@@ -134,7 +136,7 @@ export const update = createServerFn({ method: "POST" })
 			alias: z.string(),
 			url: z.string(),
 			password: password.min(1).nullable().optional(),
-			expiresInDays: days.nullable().optional(),
+			expiresInHours: hours.nullable().optional(),
 		}),
 	)
 	.handler(async ({ data }) => {

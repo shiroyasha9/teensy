@@ -20,7 +20,8 @@ The tests in `src/links/` run the real SQL and the files in `drizzle/` on an in-
 
 - `src/server.ts` answers short links before React loads. Keep its imports small: they decide how fast a cold redirect is.
 - `src/routes/$.tsx` handles every other address: the password, expired and not found pages, and addresses of the old app.
-- `src/links/` holds the rules, queries and server functions for links. `src/window/` is the interface. `src/look/` is the theme, wallpaper and glass.
+- `src/links/` holds the rules, queries and server functions for links. `src/window/` is the interface. `src/look/` is the theme, wallpaper, glass and snow.
+- `src/blog/` holds the release notes at `/blogs`. For a new release, add it on top of the list in `releases.ts` and its text as `releases/<version>.mdx`. The app then tells people who used an earlier version about it, once.
 
 ## Database
 

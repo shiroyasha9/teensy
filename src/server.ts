@@ -1,7 +1,7 @@
 import { openLink } from "@/links/visit.server";
 import { db } from "@/server/db";
 
-const APP_PATHS = /^\/($|api\/|_serverFn\/|@|node_modules\/|src\/)/;
+const APP_PATHS = /^\/($|api\/|blogs(\/|$)|_serverFn\/|@|node_modules\/|src\/)/;
 
 // Short links are answered here, before React, the router and the sign-in code are loaded.
 async function answer(request: Request) {

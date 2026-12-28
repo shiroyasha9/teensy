@@ -89,7 +89,11 @@ export function Menu({
 						>
 							<action.icon size={16} strokeWidth={1.8} />
 							<span className="flex-1">{action.name}</span>
-							{action.keys && <Keys keys={action.keys} />}
+							{action.keys && (
+								<span className="max-phone:hidden">
+									<Keys keys={action.keys} />
+								</span>
+							)}
 						</button>
 					</li>
 				))}

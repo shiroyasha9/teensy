@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { siGoogle } from "simple-icons";
 import { Button } from "@/ui/button";
-import { Mark } from "@/ui/favicon";
 import { Hand } from "@/ui/hand";
 import { Keys } from "@/ui/keys";
+import { Mark } from "@/ui/mark";
+import { Wordmark } from "@/ui/wordmark";
 import { Title } from "./title";
 
 export const GoogleMark = () => (
@@ -35,12 +36,13 @@ export const SignedOut = ({
 }) => (
 	<div className="grid h-full content-center justify-items-start gap-4 px-2.5">
 		<Hand pinch={busy} className="-ml-2 size-[104px]" />
+		<Wordmark className="h-7" />
 		<h2 className="text-[34px] leading-[1.15] font-semibold tracking-[-0.035em]">
 			Long links, pinched short.
 		</h2>
 		<p className="max-w-[40ch] text-base leading-normal text-dim">
-			Paste one above and it’s ready to share, no account needed. Sign in to
-			keep your links, see how often they are opened, and change them later.
+			Paste one above and it’s ready to share, no account needed. Sign in first
+			to keep your links, see how often they are opened, and change them later.
 		</p>
 		<Button onClick={onSignIn} className="mt-1.5">
 			<GoogleMark />
@@ -57,7 +59,9 @@ const SHORTCUTS = [
 	["Copy short link", "⌘ C"],
 	["Edit", "⌘ E"],
 	["Delete", "⌘ ⌫"],
+	["Undo", "⌘ Z"],
 	["Show commands only", "/"],
+	["This list", "?"],
 	["Back", "esc"],
 ] as const;
 

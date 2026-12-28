@@ -10,6 +10,7 @@ export const Title = ({
 }) => (
 	<h2 className="text-[27px] leading-[1.15] font-semibold tracking-[-0.035em] wrap-anywhere">
 		{host && <span className="font-normal text-dim">{host}/</span>}
+		{host && <wbr />}
 		{children}
 	</h2>
 );
@@ -22,7 +23,7 @@ export const Fact = ({
 	name: string;
 	children: ReactNode;
 }) => (
-	<div className="flex min-h-[35px] items-center justify-between gap-4 border-b border-line last:border-0">
+	<div className="flex min-h-[35px] items-center justify-between gap-4 border-b border-line py-1.5 last:border-0">
 		<dt className="text-dim">{name}</dt>
 		<dd className="font-medium tabular-nums">{children}</dd>
 	</div>

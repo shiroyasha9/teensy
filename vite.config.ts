@@ -1,3 +1,4 @@
+import mdx from "@mdx-js/rollup";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -11,6 +12,7 @@ export default defineConfig({
 	server: { port: 3000, strictPort: true },
 	resolve: { tsconfigPaths: true },
 	plugins: [
+		{ enforce: "pre", ...mdx() },
 		tailwindcss(),
 		tanstackStart(),
 		nitro({

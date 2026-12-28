@@ -1,32 +1,41 @@
-import { ArrowUpRight, Check, Copy, Lock, type LucideIcon } from "lucide-react";
-import { type CSSProperties, useState } from "react";
-import { expiryText, pretty } from "@/links/format";
+import { ArrowUpRight, Clock, Lock, type LucideIcon } from "lucide-react";
+import type { CSSProperties } from "react";
+import { expiryColor, expiryText, pretty } from "@/links/format";
 import type { Link, Links } from "@/links/use-links";
 import { GlassTiles } from "@/look/glass";
 import { IconButton } from "@/ui/button";
+import { cn } from "@/ui/cn";
 import { brandOf, Favicon } from "@/ui/favicon";
 import { Keys } from "@/ui/keys";
+import { CopyIcon } from "./copy";
+import type { CreateHandle } from "./link-form";
 
+type Hue = "violet" | "pink" | "blue" | "teal" | "amber" | "slate";
 export type LinkItem = { key: string; kind: "link"; link: Link };
 /** What an action can do to the right side of the window. */
-export type Pane = {
+export type Pane = CreateHandle & {
 	enter: () => void;
-	focus: (field: "alias" | "password") => void;
-	save: (more?: { expiresInDays: number }) => void;
 };
 export type ActionItem = {
 	key: string;
 	kind: "command" | "way";
 	icon: LucideIcon;
+	hue: Hue;
 	name: string;
 	detail: string;
 	/** Extra words that find it in the search. */
 	find?: string;
 	/** What Enter does, in one word. Without it there is nothing to run. */
 	verb?: string;
+	/** A click runs it at once, because there is nothing to show first. */
+	instant?: boolean;
 	run: (pane: Pane) => void;
 };
 export type Item = LinkItem | ActionItem;
+
+/** What one click already ran, a double click must not run again. */
+export const runsOnClick = (item: Item): item is ActionItem =>
+	item.kind === "way" || (item.kind === "command" && !!item.instant);
 
 const HEAD = "px-3 pt-3 pb-2 font-medium text-[13px] text-dim leading-[1.4]";
 
@@ -35,25 +44,6 @@ type Actions = {
 	onPick: (item: Item) => void;
 	onRun: (item: Item) => void;
 };
-
-function CopyIcon({ link, links }: { link: Link; links: Links }) {
-	const [copied, setCopied] = useState(false);
-	return (
-		<IconButton
-			tabIndex={-1}
-			aria-label={`Copy ${links.short(link.alias)}`}
-			title="Copy"
-			onClick={async () => {
-				if (await links.copy(link.alias, true)) {
-					setCopied(true);
-					setTimeout(() => setCopied(false), 1400);
-				}
-			}}
-		>
-			{copied ? <Check size={16} /> : <Copy size={16} strokeWidth={1.8} />}
-		</IconButton>
-	);
-}
 
 const OpenIcon = ({
 	link,
@@ -86,25 +76,39 @@ function Row({ item, on, ...act }: { item: Item; on: boolean } & Actions) {
 				type="button"
 				tabIndex={-1}
 				onClick={() => act.onPick(item)}
-				onDoubleClick={() => item.kind !== "way" && act.onRun(item)}
-				className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-xl pr-2 pl-3 text-left max-phone:h-[52px]"
+				onDoubleClick={() => !runsOnClick(item) && act.onRun(item)}
+				className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-xl pr-2 pl-3 text-left max-phone:h-14"
 			>
 				{isLink ? (
-					<Favicon url={item.link.url} />
+					<span className="grid w-6 flex-none place-items-center">
+						<Favicon url={item.link.url} />
+					</span>
 				) : (
-					<item.icon size={18} strokeWidth={1.8} className="w-5 flex-none" />
+					<span
+						style={{ background: `var(--${item.hue})` }}
+						className="grid size-6 flex-none place-items-center rounded-[7px] text-white inset-shadow-[0_1px_0_#ffffff40]"
+					>
+						<item.icon size={14} strokeWidth={2.2} />
+					</span>
 				)}
-				<strong className="max-w-[62%] flex-none truncate text-[15px] font-medium tracking-[-0.005em] max-phone:max-w-none max-phone:flex-1">
-					{isLink ? item.link.alias : item.name}
-				</strong>
-				<span className="flex-1 truncate text-dim max-phone:hidden">
-					{isLink ? pretty(item.link.url) : item.detail}
+				<span className="flex min-w-0 flex-1 items-baseline gap-3 max-phone:grid max-phone:gap-0">
+					<strong className="max-w-[62%] flex-none truncate text-[15px] font-medium tracking-[-0.005em] max-phone:max-w-none">
+						{isLink ? item.link.alias : item.name}
+					</strong>
+					<span className="flex-1 truncate text-dim max-phone:text-[13px] max-phone:leading-tight">
+						{isLink ? pretty(item.link.url) : item.detail}
+					</span>
 				</span>
 				{isLink && item.link.locked && (
 					<Lock size={13} strokeWidth={1.8} className="flex-none text-dim" />
 				)}
 				{isLink && item.link.expiresAt && (
-					<span className="flex-none text-[13px] text-dim">
+					<span
+						className={cn(
+							"flex-none text-[13px] text-dim",
+							expiryColor(item.link),
+						)}
+					>
 						{expiryText(item.link)}
 					</span>
 				)}
@@ -166,9 +170,20 @@ export const Tiles = ({
 							className="glass-tile glass-edge relative flex h-[84px] w-full flex-col justify-between rounded-[18px] p-[13px] text-left outline-offset-2 outline-(--tile-ring) group-data-[on=true]:outline-2 max-phone:h-20 max-phone:rounded-2xl max-phone:p-[11px]"
 						>
 							<Favicon url={link.url} className="size-[22px] text-white!" />
-							<strong className="w-full truncate text-[14.5px] font-semibold tracking-[-0.01em] text-shadow-[0_1px_2px_#0005] max-phone:text-[13px]">
+							<strong
+								data-clock={!!link.expiresAt}
+								className="w-full truncate text-[14.5px] font-semibold tracking-[-0.01em] text-shadow-[0_1px_2px_#0005] data-[clock=true]:pr-5 max-phone:text-[13px]"
+							>
 								{link.alias}
 							</strong>
+							{link.expiresAt && (
+								<Clock
+									size={14}
+									strokeWidth={2.4}
+									aria-label={`Expires: ${expiryText(link)}`}
+									className="absolute right-3 bottom-[15px]"
+								/>
+							)}
 						</button>
 						<span className="pointer-events-none absolute top-[13px] right-3 text-[12.5px] leading-[18px] font-medium text-white group-hover:opacity-0 max-phone:hidden">
 							<Keys keys={`⌥ ${i + 1}`} plain />

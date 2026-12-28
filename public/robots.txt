@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /$
+Allow: /blogs
 Disallow: /api/
 
 Sitemap: https://teensy.tech/sitemap.xml
