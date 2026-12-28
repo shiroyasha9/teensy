@@ -1,54 +1,46 @@
-Hello, awesome Teensy community!
+import { Shot } from "../figure";
+import dialog from "../shots/v5-dialog.webp";
+import { CarryOver, LemonSlider, MagicLink } from "../v5";
 
-Today, we're thrilled to unveil the brand new Teensy v5, a milestone that not only elevates your experience but transforms the way you shorten and manage URLs. We've worked meticulously to supercharge every aspect of Teensy, and we're buzzing with excitement to share the upgrades with you!
+A short link can now carry extra words with it.
 
-## 🔄 Seamless Query Params Integration:
+Say you have a link called `ghsearch` that goes to the search page of GitHub. Add a search to the end of the short link, and Teensy passes it on to GitHub. Change the word below and see where people land.
 
-Imagine sharing a customizable, short link that adapts to your needs on the fly. That's now a reality with Teensy's ability to pass on query parameters from your shortened URL to the destination URL. It's smooth, it's smart, and it's ready to use!
+<CarryOver />
 
-### Example at Your Fingertips:
+So you need one link for all your searches, not one for each. It works for links with a password too: the extra part waits, and goes along once the password is right.
 
-Let's say you have a Teensy alias called **'ghsearch'** for GitHub search. You can now craft a link like this - `teensy.tech/ghsearch?q=shiroyasha9&type=users`, and voila! Your recipient will land exactly where they need to be, on `github.com/search?q=shiroyasha9&type=users`.
+## The lemon is gone
 
-This feature works like a charm, even for protected Teensies, ensuring your convenience and security are never compromised.
+Until October, Teensy was yellow on a purple gradient. In the code, that yellow was called `lemon`. Now there is one set of colours for everything, down to the scrollbar.
 
-## 🔥 Fully Server-Side Rendered Pages:
+<LemonSlider />
 
-Bid farewell to waiting times and say hello to instantaneous loading! With the entire platform now server-side rendered, you'll zip through pages with performance so smooth, you'll wonder how you ever managed without it.
+The buttons, forms and dialogs changed too. I used to make each of them by hand. They now come from [shadcn/ui](https://ui.shadcn.com), so they look like they belong to the same site.
 
-## ⚡️ Next.js 14 Powered:
+## Pages that arrive finished
 
-We're harnessing the latest tech to give you the best. Teensy is now powered by Next.js 14, infusing our service with the bleeding-edge capabilities of the framework, making every interaction quicker and more reliable.
+My Teensies and the analytics used to arrive empty, and then your browser went back to ask for the links. Now the server puts them in before it sends the page. This came with the move to Next.js 14.
 
-## 🎨 Unified Color Palette:
+## Goodbye, magic link
 
-Dive into a sleeker, more cohesive visual experience with our standardized color scheme. This isn't just a facelift; it's about providing a professional atmosphere that's pleasing to the eyes and boosts your workflow.
+<MagicLink width={118} tilt={7} className="side" />
 
-## 🛠️ Shadcn UI Library Integration:
+You could sign in with a link that came by email. From now on, Google is the only way in. I also removed the REST API and its Swagger page.
 
-Every button click, form entry, and page transition is now more responsive and delightful, thanks to our shift to the Shadcn UI library. Expect a consistent and engaging user interface that makes managing your links a walk in the park.
+## Small repairs
 
-And there's more under the hood:
+- The page no longer flickers when it picks light or dark.
+- On a phone, the menu no longer opens underneath the header.
+- Removing the password from a link now works.
+- Opening My Teensies while signed out no longer sends you round in circles.
 
-- We've bid goodbye to magic links and streamlined authentication with Next Auth for enhanced security and simplicity.
-- A shiny new component updates the global visit count as soon as it mounts, keeping you informed in real-time.
-- Say hello to better organized files and folders, making Teensy more robust and easier to navigate for contributors.
-- Environmental variables? Managed with t3-oss/env for better type safety and peace of mind.
-- Our TRPC implementation is now cleaner and more tightly integrated, ensuring API calls are more efficient than ever.
-- Visually, we've refined everything from the scrollbar to icons, aligning them with our new color palette for a consistent and intuitive UI.
+If you have been here before, Teensy greets you with this:
 
-But that's not all. We've sweated the small stuff, too:
-
-- Transition flickers on initial mounts are now a thing of the past.
-- The login page and modals are more stylish and user-friendly.
-- Your analytics are now presented server-side for faster insights.
-- A range of new components like dialogs and alerts from Shadcn enhances your interaction with the site.
-- Our mobile navigation is now smoother and won't be overshadowed by the header.
-- We've squashed bugs, improved layouts, and ensured that every click, tap, and swipe feels just right.
-
-As you embark on this new journey with Teensy v5, remember that each feature has been crafted with your feedback and passion for efficiency. Your support is what drives us to keep pushing the envelope.
-
-Check out the fresh, zippy Teensy v5 right now, and get ready to shorten links at the speed of thought. We can't wait to hear what you think!
-
-With gratitude,
-The Teensy Team 🌟
+<Shot
+	src={dialog}
+	alt="A dialog that says “teensy has been updated!” with a heart and a party face. Its two buttons say “I'm Loving It Already” and “Read The Blog”."
+	width={1080}
+	height={520}
+	caption="The real dialog of version 5. There is no button for people who are not loving it."
+/>

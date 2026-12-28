@@ -1,27 +1,38 @@
-Looking for the changelog for Teensy v5? Check out the previous [release notes](/blogs/releases/v5).
+import { Since } from "../figure";
+import { Commits, Migrations, SpotTheDifference, WakeUp } from "../v6";
 
-Hello, awesome Teensy community!
+One of these is the old Teensy and one is the new Teensy. Find the difference.
 
-Today, we're thrilled to unveil the brand new Teensy v6, a milestone that not only elevates your experience but transforms the speed and efficiency of our service. We've worked meticulously to supercharge every aspect of Teensy, and we're buzzing with excitement to share these upgrades with you!
+<SpotTheDifference />
 
-## Faster Cold Starts with Drizzle
+It is the version number. Nothing else on the home page has changed. The work is all underneath.
 
-We've said goodbye to Prisma, which, despite its merits, had slow cold starts. Now, we've adopted [Drizzle](https://orm.drizzle.team), cutting cold start times down to just 1-2 seconds. Teensy is now more responsive than ever!
+## Teensy sleeps
 
-## Build Speeds Halved with Bun
+When nobody has opened a link for a while, the server goes to sleep, and the next visitor has to wait until it is up. Part of that wait was [Prisma](https://www.prisma.io), which Teensy used to talk to its database, and which is slow to start.
 
-We've embraced [Bun](https://bun.sh/), the latest in tech, slashing our build times by half and significantly improving developer experience (DX).
+Teensy now uses [Drizzle](https://orm.drizzle.team) for that. Waking up takes one to two seconds.
 
-## Enhanced PWA Support
+<WakeUp />
 
-Moving away from an outdated library, we've upgraded to [serwist](https://serwist.pages.dev/), a top-notch library that simplifies building PWAs.
+Drizzle also gives each change to the database a random name. So far, Teensy has these four:
 
-And we've refined the small details too:
+<Migrations />
 
-- Transitioned from `eslint` and `prettier` to [BiomeJS](https://biomejs.dev/) for linting and formatting, enhancing speed by 250x.
-- Updated all packages to their latest versions, ensuring access to the newest features and bug fixes.
+## Faster for me, too
 
-Explore the fresh, zippy Teensy v6 today, and experience link shortening at the speed of thought. We can't wait to hear what you think!
+I replaced pnpm with [Bun](https://bun.sh), and a build now takes about half as long.
 
-With gratitude,
-The Teensy Team 🌟🌟
+[Biome](https://biomejs.dev) replaced both ESLint and Prettier. The first time I ran it, it changed 5,613 lines. If you ignore the spacing, it changed 370.
+
+And [serwist](https://serwist.pages.dev) replaced the old library that made it possible to install Teensy like an app.
+
+<Since>Added later: Teensy stopped using serwist in October 2024.</Since>
+
+## One busy day
+
+Version 6 is 38 commits, and I made 29 of them today.
+
+<Commits />
+
+So if something is broken, I probably broke it today. The notes for [version 5](/blogs/releases/v5) are still around.
