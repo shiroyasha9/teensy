@@ -1,5 +1,6 @@
 import { ArrowUpRight, Clock, Lock, type LucideIcon } from "lucide-react";
 import type { CSSProperties } from "react";
+import type { Release } from "@/blog/releases";
 import { expiryColor, expiryText, pretty } from "@/links/format";
 import type { Link, Links } from "@/links/use-links";
 import { GlassTiles } from "@/look/glass";
@@ -31,7 +32,13 @@ export type ActionItem = {
 	instant?: boolean;
 	run: (pane: Pane) => void;
 };
-export type Item = LinkItem | ActionItem;
+type ReleaseItem = {
+	key: string;
+	kind: "release";
+	release: Release;
+	verb: string;
+};
+export type Item = LinkItem | ActionItem | ReleaseItem;
 
 /** What one click already ran, a double click must not run again. */
 export const runsOnClick = (item: Item): item is ActionItem =>
@@ -65,7 +72,11 @@ const OpenIcon = ({
 	</IconButton>
 );
 
-function Row({ item, on, ...act }: { item: Item; on: boolean } & Actions) {
+function Row({
+	item,
+	on,
+	...act
+}: { item: LinkItem | ActionItem; on: boolean } & Actions) {
 	const isLink = item.kind === "link";
 	return (
 		<li
@@ -128,7 +139,11 @@ export const Rows = ({
 	items,
 	selected,
 	...act
-}: { title: string; items: Item[]; selected?: Item } & Actions) => (
+}: {
+	title: string;
+	items: (LinkItem | ActionItem)[];
+	selected?: Item;
+} & Actions) => (
 	<section>
 		<h2 className={HEAD}>{title}</h2>
 		<ul>

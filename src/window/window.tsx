@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import {
 	ArrowUpRight,
 	ChevronLeft,
@@ -11,7 +12,17 @@ import {
 	User as UserIcon,
 	X,
 } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+	type ReactNode,
+	useEffect,
+	useEffectEvent,
+	useRef,
+	useState,
+} from "react";
+import { LATEST, releaseLink } from "@/blog/latest";
+import { Reader } from "@/blog/reader";
+import { ReleaseList } from "@/blog/release-list";
+import { releases } from "@/blog/releases";
 import {
 	byUse,
 	chatName,
@@ -42,6 +53,7 @@ import { Detail } from "./detail";
 import { Create, type CreateHandle, CreateMany, Edit } from "./link-form";
 import { Menu, type MenuAction } from "./menu";
 import {
+	type ActionItem,
 	type Item,
 	type LinkItem,
 	type Pane,
@@ -87,7 +99,18 @@ const isField = (target: EventTarget | null) =>
 	/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
 
 /** The whole app: one field that finds, creates and runs, a list under it, and the selected thing on the right. */
-export function Window({ claim }: { claim?: string }) {
+export function Window({
+	claim,
+	notes,
+	children,
+}: {
+	claim?: string;
+	/** Set while the address is one of the release notes. Without a version it is the list of them. */
+	notes: { version?: string } | null;
+	/** The release note at this address. */
+	children: ReactNode;
+}) {
+	const navigate = useNavigate();
 	const links = useLinks();
 	const { user } = links;
 	const session = useSession(links.google);
@@ -107,16 +130,26 @@ export function Window({ claim }: { claim?: string }) {
 	const [selectedKey, setSelectedKey] = useState(claim ? "command:new" : "");
 	const [editing, setEditing] = useState(false);
 	const [inPane, setInPane] = useState(!!claim);
+	const [large, setLarge] = useState(false);
 	const [menu, setMenu] = useState<"account" | "actions" | null>(null);
 	const [signingIn, setSigningIn] = useState(false);
 	const [pinch, setPinch] = useState(false);
 	const input = useRef<HTMLInputElement>(null);
 	const list = useRef<HTMLDivElement>(null);
 	const pane = useRef<HTMLElement>(null);
+	const scroller = useRef<HTMLDivElement>(null);
 	const form = useRef<CreateHandle>(null);
 
 	const focusInput = () => input.current?.focus({ preventScroll: true });
+	const clear = () => {
+		setText("");
+		setFilter(null);
+		setEditing(false);
+	};
 	const type = (value: string) => {
+		if (notes) {
+			void navigate({ to: "/" });
+		}
 		setText(value);
 		setSelectedKey("");
 		setEditing(false);
@@ -160,6 +193,15 @@ export function Window({ claim }: { claim?: string }) {
 		},
 	};
 
+	const readNote = (version?: string) =>
+		version
+			? navigate({
+					...releaseLink(version),
+					// The arrow keys would fill the history otherwise.
+					replace: !!notes && !phone,
+				})
+			: navigate({ to: "/blogs", replace: true });
+
 	const typed = readInput(text);
 	const making = asLink(typed);
 	const signIn = async () => {
@@ -192,10 +234,28 @@ export function Window({ claim }: { claim?: string }) {
 		.map((id) => all.find((l) => l.id === id))
 		.filter((l) => l !== undefined)
 		.slice(0, TILES);
+	const address = notes && (notes.version ?? "all");
+	const [seenAddress, setSeenAddress] = useState(address);
+	if (address !== seenAddress) {
+		setSeenAddress(address);
+		if (address) {
+			clear();
+		}
+	}
+	// Typing leaves the release notes, before the address has followed.
+	const reading = notes && !text && !filter;
+	if (large && !reading) {
+		setLarge(false);
+	}
 	const tiles =
-		user && typed.kind === "empty" && !filter ? pinned.map(asItem) : [];
+		user && !reading && typed.kind === "empty" && !filter
+			? pinned.map(asItem)
+			: [];
 
-	const sections = ((): [string, Item[]][] => {
+	const sections = ((): [string, (LinkItem | ActionItem)[]][] => {
+		if (reading) {
+			return [];
+		}
 		if (making) {
 			const same = (l: Link) => l.url === making.url;
 			const near = all
@@ -246,21 +306,35 @@ export function Window({ claim }: { claim?: string }) {
 				];
 	})().filter(([, items]) => items.length > 0);
 
-	const items: Item[] = [...tiles, ...sections.flatMap(([, x]) => x)];
+	const items: Item[] = reading
+		? releases.map((release) => ({
+				key: `release:${release.version}`,
+				kind: "release",
+				release,
+				verb: "Full screen",
+			}))
+		: [...tiles, ...sections.flatMap(([, x]) => x)];
+	const openKey = reading ? `release:${notes.version ?? LATEST}` : selectedKey;
 	const at = Math.max(
 		0,
-		items.findIndex((x) => x.key === selectedKey),
+		items.findIndex((x) => x.key === openKey),
 	);
 	const item = items[at];
 	const link = item?.kind === "link" ? item.link : null;
 
 	const pick = (next: Item | undefined) => {
-		if (next) {
+		if (next?.kind === "release") {
+			void readNote(next.release.version);
+		} else if (next) {
 			setSelectedKey(next.key);
 			setEditing(false);
 		}
 	};
 	const run = (next: Item) => {
+		if (next.kind === "release") {
+			setLarge(!phone);
+			return;
+		}
 		setSelectedKey(next.key);
 		if (next.kind === "link") {
 			links.open(next.link);
@@ -387,6 +461,9 @@ export function Window({ claim }: { claim?: string }) {
 		}
 	};
 	const onKey = useEffectEvent((e: KeyboardEvent) => {
+		if (large) {
+			return;
+		}
 		const cmd = e.metaKey || e.ctrlKey;
 		const inInput = e.target === input.current;
 		const take = (action: () => void) => {
@@ -475,7 +552,7 @@ export function Window({ claim }: { claim?: string }) {
 		}
 	});
 	const onPaste = useEffectEvent((e: ClipboardEvent) => {
-		if (!isField(e.target)) {
+		if (!isField(e.target) && !large) {
 			e.preventDefault();
 			setDraft(draft + 1);
 			type(e.clipboardData?.getData("text").trim().replace(/\s+/g, " ") ?? "");
@@ -518,8 +595,15 @@ export function Window({ claim }: { claim?: string }) {
 				?.scrollIntoView({ block: "nearest" });
 		}
 	}, [at, text, filter]);
+	const version = notes?.version;
+	useEffect(() => {
+		scroller.current?.scrollTo(0, 0);
+	}, [version]);
 
 	const details = () => {
+		if (reading) {
+			return children;
+		}
 		if (typed.kind === "many") {
 			return (
 				<Text
@@ -588,6 +672,9 @@ export function Window({ claim }: { claim?: string }) {
 				<Detail key={item.key} link={item.link} links={links} onEdit={edit} />
 			);
 		}
+		if (item.kind === "release") {
+			return null;
+		}
 		switch (item.key) {
 			case "command:sign-in":
 				return <SignedOut busy={signingIn} onSignIn={signIn} />;
@@ -633,38 +720,42 @@ export function Window({ claim }: { claim?: string }) {
 	const verb =
 		item?.kind === "link"
 			? "Open"
-			: phone && item?.kind === "command"
+			: phone && item?.kind !== "way"
 				? undefined
 				: item?.verb;
 	// A phone shows one side at a time. With an empty list, all there is to say is on the right.
-	const paneFirst = inPane || !item;
+	const paneFirst = reading ? !!notes.version : inPane || !item;
+	// A phone has no tabs, so this is the way back there.
+	const chip = filter?.name ?? (reading && phone ? "What’s new" : undefined);
+	const about = item?.key === "command:about" ? "about" : "home";
+	const tab = reading ? "notes" : about;
 	const today = all.reduce((n, l) => n + (l.days.at(-1) ?? 0), 0);
 	return (
 		<main className="relative flex min-h-dvh flex-col items-center justify-center gap-3.5 p-6 max-phone:block max-phone:p-0">
-			{!phone && <Snow />}
+			{!phone && <Snow className="max-phone:hidden" />}
 			<h1 className="sr-only">Teensy</h1>
 			<p className="sr-only" aria-live="polite">
-				{selectedKey &&
-					item &&
-					(item.kind === "link"
-						? `${item.link.alias}, ${pretty(item.link.url)}`
-						: item.name)}
+				{openKey && item && spoken(item)}
 			</p>
 			<div className="glass-window glass-edge relative isolate flex h-[min(700px,calc(100dvh-106px))] w-[min(1060px,100%)] flex-col rounded-[26px] max-phone:h-dvh max-phone:w-full max-phone:rounded-none max-phone:pt-[env(safe-area-inset-top)] max-phone:after:hidden">
 				<Glass kind="window" />
 				<div className="flex h-[68px] flex-none items-center gap-3.5 pr-5 pl-[22px] max-phone:h-[62px] max-phone:pr-3.5 max-phone:pl-4">
 					<Hand pinch={pinch} className="size-[30px]" />
-					{filter && (
+					{chip && (
 						<button
 							type="button"
-							aria-label={`Stop showing only ${filter.name}`}
+							aria-label={`Close ${chip}`}
 							onClick={() => {
-								setFilter(null);
-								focusInput();
+								if (reading) {
+									home();
+								} else {
+									setFilter(null);
+									focusInput();
+								}
 							}}
 							className="flex h-8 max-w-[60%] flex-none items-center gap-[7px] rounded-full bg-on pr-2.5 pl-[13px] font-medium max-phone:h-11 max-phone:max-w-[45%]"
 						>
-							<span className="truncate">{filter.name}</span>
+							<span className="truncate">{chip}</span>
 							<X size={13} className="flex-none" />
 						</button>
 					)}
@@ -677,7 +768,9 @@ export function Window({ claim }: { claim?: string }) {
 								setDraft(draft + 1);
 							}
 						}}
-						placeholder={placeholder(!!filter, !!user, phone)}
+						placeholder={
+							reading && phone ? "Search links" : placeholder(!!filter, !!user)
+						}
 						aria-label="Search links, paste a URL, or type a command"
 						autoComplete="off"
 						autoCapitalize="off"
@@ -715,6 +808,13 @@ export function Window({ claim }: { claim?: string }) {
 								</p>
 							</div>
 						)}
+						{reading && (
+							<ReleaseList
+								releases={releases}
+								open={item?.kind === "release" ? item.release : undefined}
+								onPick={({ version }) => void readNote(version)}
+							/>
+						)}
 						{tiles.length > 0 && (
 							<Tiles items={tiles} selected={item} onPick={click} onRun={run} />
 						)}
@@ -737,14 +837,19 @@ export function Window({ claim }: { claim?: string }) {
 						className="glass-edge relative isolate overflow-hidden rounded-[20px] max-phone:h-[calc(100%-8px)] max-phone:data-[away=true]:hidden"
 					>
 						<Glass kind="pane" />
-						<div className="flex h-full [scrollbar-width:none] flex-col gap-6 overflow-y-auto p-[26px] pb-20 max-phone:px-5 max-phone:pt-2.5 max-phone:pb-24">
+						<div
+							ref={scroller}
+							className="flex h-full [scrollbar-width:none] flex-col gap-6 overflow-y-auto p-[26px] pb-20 max-phone:px-5 max-phone:pt-2.5 max-phone:pb-24"
+						>
 							<button
 								type="button"
 								data-back
 								onClick={() => {
 									setInPane(false);
 									setEditing(false);
-									if (!item) {
+									if (reading) {
+										void readNote();
+									} else if (!item) {
 										home();
 									}
 								}}
@@ -807,9 +912,22 @@ export function Window({ claim }: { claim?: string }) {
 				)}
 			</div>
 			<Footer
-				home={{ onHome: home, onAbout: () => show("about") }}
+				tabs={{
+					open: tab,
+					onHome: home,
+					onNotes: clear,
+					onAbout: () => show("about"),
+				}}
 				className="max-phone:hidden"
 			/>
+			{reading && large && (
+				<Reader
+					version={notes.version ?? LATEST}
+					onClose={() => setLarge(false)}
+				>
+					{children}
+				</Reader>
+			)}
 		</main>
 	);
 }
@@ -819,14 +937,20 @@ const FLOAT =
 const PILL =
 	"flex h-9 items-center gap-[9px] rounded-full px-[11px] text-dim hover:bg-on max-phone:h-11";
 
-function placeholder(filtered: boolean, signedIn: boolean, phone: boolean) {
+const spoken = (item: Item) => {
+	if (item.kind === "release") {
+		return `Teensy ${item.release.version}`;
+	}
+	return item.kind === "link"
+		? `${item.link.alias}, ${pretty(item.link.url)}`
+		: item.name;
+};
+
+function placeholder(filtered: boolean, signedIn: boolean) {
 	if (filtered) {
 		return "Search these links";
 	}
-	if (!signedIn) {
-		return "Paste a long link or a phone number";
-	}
-	return phone
+	return signedIn
 		? "Search, paste or type a command"
-		: "Search links, paste a URL, or type a command";
+		: "Paste a long link or a phone number";
 }

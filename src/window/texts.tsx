@@ -40,7 +40,7 @@ export const SignedOut = ({
 		<h2 className="text-[34px] leading-[1.15] font-semibold tracking-[-0.035em]">
 			Long links, pinched short.
 		</h2>
-		<p className="max-w-[40ch] text-base leading-normal text-dim">
+		<p className="max-w-[424px] text-base leading-normal text-dim">
 			Paste one above and it’s ready to share, no account needed. Sign in first
 			to keep your links, see how often they are opened, and change them later.
 		</p>

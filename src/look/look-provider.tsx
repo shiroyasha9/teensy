@@ -1,11 +1,6 @@
 import { createContext, type ReactNode, use, useState } from "react";
-import {
-	LOOK_COOKIE,
-	type Look,
-	wallpaperOf,
-	wallpaperUrl,
-	writeLook,
-} from "./look";
+import { LOOK_COOKIE, type Look, wallpaperOf, writeLook } from "./look";
+import { Wallpaper } from "./wallpaper";
 
 const LookContext = createContext<{
 	look: Look;
@@ -31,12 +26,9 @@ export function LookProvider({
 	children: ReactNode;
 }) {
 	const [look, setLook] = useState(initial);
-	const now = wallpaperOf(look);
-	const [shown, setShown] = useState([now]);
 	const change = (part: Partial<Look>) => {
 		const next = { ...look, ...part };
 		setLook(next);
-		setShown((old) => [...new Set([...old, wallpaperOf(next)])]);
 		Object.assign(document.documentElement.dataset, {
 			theme: next.theme,
 			frost: next.frost,
@@ -47,17 +39,7 @@ export function LookProvider({
 	};
 	return (
 		<LookContext value={{ look, change }}>
-			<div aria-hidden="true" className="fixed inset-0">
-				{shown.map((name) => (
-					<img
-						key={name}
-						src={wallpaperUrl(name)}
-						alt=""
-						data-on={name === now}
-						className="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-300 ease-[ease] data-[on=true]:opacity-100"
-					/>
-				))}
-			</div>
+			<Wallpaper name={wallpaperOf(look)} />
 			{children}
 		</LookContext>
 	);

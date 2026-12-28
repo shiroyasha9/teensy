@@ -1,3 +1,4 @@
+import font from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import type { QueryClient } from "@tanstack/react-query";
 import {
 	createRootRouteWithContext,
@@ -40,17 +41,22 @@ export const Route = createRootRouteWithContext<{
 		],
 		links: [
 			{ rel: "stylesheet", href: styles },
+			{
+				rel: "preload",
+				as: "font",
+				type: "font/woff2",
+				href: font,
+				crossOrigin: "anonymous",
+			},
 			{ rel: "icon", href: "/favicon.ico" },
 			{ rel: "apple-touch-icon", href: "/icon-192x192.png" },
 			{ rel: "manifest", href: "/manifest.json" },
 			...(loaderData
-				? [
-						{
-							rel: "preload",
-							as: "image",
-							href: wallpaperUrl(wallpaperOf(loaderData)),
-						},
-					]
+				? [false, true].map((soft) => ({
+						rel: "preload",
+						as: "image",
+						href: wallpaperUrl(wallpaperOf(loaderData), soft),
+					}))
 				: []),
 		],
 	}),

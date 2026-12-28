@@ -8,6 +8,7 @@ import {
 	wallpaperUrl,
 } from "@/look/look";
 import { useLook } from "@/look/look-provider";
+import { Droplet } from "@/ui/droplet";
 import { Title } from "./title";
 
 const entries = <T extends string>(names: Record<T, string>) =>
@@ -30,19 +31,23 @@ function Segments<T extends string>({
 	onPick: (value: T) => void;
 }) {
 	return (
-		<div className="flex gap-[3px] rounded-[14px] bg-hover p-[3px] inset-ring inset-ring-line">
+		<Droplet
+			at={Object.keys(names).indexOf(now)}
+			className="rounded-full bg-hover p-[3px] inset-ring inset-ring-line"
+		>
 			{entries(names).map(([value, name]) => (
 				<button
 					key={value}
 					type="button"
 					aria-pressed={value === now}
 					onClick={() => onPick(value)}
-					className="h-9 flex-1 rounded-[11px] font-medium text-dim aria-pressed:bg-(--float) aria-pressed:text-ink aria-pressed:shadow-sm max-phone:h-11"
+					data-drop-item
+					className="h-9 flex-1 rounded-full font-medium text-dim aria-pressed:text-ink max-phone:h-11"
 				>
 					{name}
 				</button>
 			))}
-		</div>
+		</Droplet>
 	);
 }
 

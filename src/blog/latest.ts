@@ -2,13 +2,15 @@ import { toast } from "@/ui/toast";
 import { releases } from "./releases";
 
 export const LATEST = releases[0].version;
-export const releasePath = (version: string) => `/blogs/releases/${version}`;
+/** For a Link or navigate(). */
+export const releaseLink = (version: string) =>
+	({ to: "/blogs/releases/$version", params: { version } }) as const;
 
 // The old app used the same key, so its visitors hear about this version.
 const SEEN = "teensyVersion";
 
 /** Tells someone who used an earlier version what is new, once. */
-export function announceRelease() {
+export function announceRelease(open: () => void) {
 	let seen: string | null = null;
 	try {
 		seen = localStorage.getItem(SEEN);
@@ -19,7 +21,7 @@ export function announceRelease() {
 	if (seen && seen !== LATEST) {
 		toast(`Teensy ${LATEST} is here`, {
 			name: "See what’s new",
-			run: () => window.open(releasePath(LATEST), "_blank", "noopener"),
+			run: open,
 		});
 	}
 }

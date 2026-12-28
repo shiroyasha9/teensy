@@ -9,91 +9,90 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
-import { Route as BlogsIndexRouteImport } from './routes/blogs.index'
+import { Route as WindowRouteImport } from './routes/_window'
+import { Route as WindowIndexRouteImport } from './routes/_window.index'
+import { Route as WindowBlogsIndexRouteImport } from './routes/_window.blogs.index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
-import { Route as BlogsReleasesVersionRouteImport } from './routes/blogs.releases.$version'
+import { Route as WindowBlogsReleasesVersionRouteImport } from './routes/_window.blogs.releases.$version'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SplatRoute = SplatRouteImport.update({
   id: '/$',
   path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BlogsIndexRoute = BlogsIndexRouteImport.update({
+const WindowRoute = WindowRouteImport.update({
+  id: '/_window',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WindowIndexRoute = WindowIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => WindowRoute,
+} as any)
+const WindowBlogsIndexRoute = WindowBlogsIndexRouteImport.update({
   id: '/blogs/',
   path: '/blogs/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => WindowRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BlogsReleasesVersionRoute = BlogsReleasesVersionRouteImport.update({
-  id: '/blogs/releases/$version',
-  path: '/blogs/releases/$version',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const WindowBlogsReleasesVersionRoute =
+  WindowBlogsReleasesVersionRouteImport.update({
+    id: '/blogs/releases/$version',
+    path: '/blogs/releases/$version',
+    getParentRoute: () => WindowRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
   '/$': typeof SplatRoute
-  '/blogs/': typeof BlogsIndexRoute
+  '/': typeof WindowIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/blogs/releases/$version': typeof BlogsReleasesVersionRoute
+  '/blogs/': typeof WindowBlogsIndexRoute
+  '/blogs/releases/$version': typeof WindowBlogsReleasesVersionRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/$': typeof SplatRoute
-  '/blogs': typeof BlogsIndexRoute
+  '/': typeof WindowIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/blogs/releases/$version': typeof BlogsReleasesVersionRoute
+  '/blogs': typeof WindowBlogsIndexRoute
+  '/blogs/releases/$version': typeof WindowBlogsReleasesVersionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
   '/$': typeof SplatRoute
-  '/blogs/': typeof BlogsIndexRoute
+  '/_window': typeof WindowRouteWithChildren
+  '/_window/': typeof WindowIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/blogs/releases/$version': typeof BlogsReleasesVersionRoute
+  '/_window/blogs/': typeof WindowBlogsIndexRoute
+  '/_window/blogs/releases/$version': typeof WindowBlogsReleasesVersionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$' | '/blogs/' | '/api/auth/$' | '/blogs/releases/$version'
+  fullPaths: '/$' | '/' | '/api/auth/$' | '/blogs/' | '/blogs/releases/$version'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$' | '/blogs' | '/api/auth/$' | '/blogs/releases/$version'
+  to: '/$' | '/' | '/api/auth/$' | '/blogs' | '/blogs/releases/$version'
   id:
     | '__root__'
-    | '/'
     | '/$'
-    | '/blogs/'
+    | '/_window'
+    | '/_window/'
     | '/api/auth/$'
-    | '/blogs/releases/$version'
+    | '/_window/blogs/'
+    | '/_window/blogs/releases/$version'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
-  BlogsIndexRoute: typeof BlogsIndexRoute
+  WindowRoute: typeof WindowRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
-  BlogsReleasesVersionRoute: typeof BlogsReleasesVersionRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/$': {
       id: '/$'
       path: '/$'
@@ -101,12 +100,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/blogs/': {
-      id: '/blogs/'
+    '/_window': {
+      id: '/_window'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof WindowRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_window/': {
+      id: '/_window/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof WindowIndexRouteImport
+      parentRoute: typeof WindowRoute
+    }
+    '/_window/blogs/': {
+      id: '/_window/blogs/'
       path: '/blogs'
       fullPath: '/blogs/'
-      preLoaderRoute: typeof BlogsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof WindowBlogsIndexRouteImport
+      parentRoute: typeof WindowRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -115,22 +128,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/blogs/releases/$version': {
-      id: '/blogs/releases/$version'
+    '/_window/blogs/releases/$version': {
+      id: '/_window/blogs/releases/$version'
       path: '/blogs/releases/$version'
       fullPath: '/blogs/releases/$version'
-      preLoaderRoute: typeof BlogsReleasesVersionRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof WindowBlogsReleasesVersionRouteImport
+      parentRoute: typeof WindowRoute
     }
   }
 }
 
+interface WindowRouteChildren {
+  WindowIndexRoute: typeof WindowIndexRoute
+  WindowBlogsIndexRoute: typeof WindowBlogsIndexRoute
+  WindowBlogsReleasesVersionRoute: typeof WindowBlogsReleasesVersionRoute
+}
+
+const WindowRouteChildren: WindowRouteChildren = {
+  WindowIndexRoute: WindowIndexRoute,
+  WindowBlogsIndexRoute: WindowBlogsIndexRoute,
+  WindowBlogsReleasesVersionRoute: WindowBlogsReleasesVersionRoute,
+}
+
+const WindowRouteWithChildren =
+  WindowRoute._addFileChildren(WindowRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
-  BlogsIndexRoute: BlogsIndexRoute,
+  WindowRoute: WindowRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
-  BlogsReleasesVersionRoute: BlogsReleasesVersionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

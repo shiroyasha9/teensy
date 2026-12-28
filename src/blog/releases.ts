@@ -1,6 +1,6 @@
 import type { Wallpaper } from "@/look/look";
 
-type Release = {
+export type Release = {
 	version: string;
 	subtitle: string;
 	/** Such as "2025-12-04". */
@@ -8,6 +8,9 @@ type Release = {
 	changelog: string;
 	cover: Wallpaper;
 };
+
+export const findRelease = (version: string) =>
+	releases.find((r) => r.version === version);
 
 /** Newest first. The texts are in releases/, apart from this list, so that only their own page loads them. */
 export const releases: [Release, ...Release[]] = [

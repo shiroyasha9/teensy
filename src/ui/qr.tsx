@@ -1,4 +1,5 @@
 import { encode } from "uqr";
+import { loadImage } from "./load-image";
 
 const LOGO = "/icon.png";
 /** How much of the code the hand covers. A quarter of the squares can be missing before it stops scanning. */
@@ -72,9 +73,7 @@ export async function downloadQr(address: string, name: string) {
 	if (!pen) {
 		return false;
 	}
-	const image = new Image();
-	image.src = LOGO;
-	await image.decode();
+	const image = await loadImage(LOGO);
 	pen.scale(scale, scale);
 	pen.fillStyle = "white";
 	pen.fillRect(0, 0, size, size);

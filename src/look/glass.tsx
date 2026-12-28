@@ -1,4 +1,4 @@
-import type { LiquidGlass } from "apple-liquid-glass-webgl";
+import { LiquidGlass } from "apple-liquid-glass-webgl";
 import {
 	type ReactNode,
 	type RefObject,
@@ -6,21 +6,11 @@ import {
 	useEffectEvent,
 	useRef,
 } from "react";
-import {
-	type Frost,
-	type Look,
-	type Wallpaper,
-	wallpaperOf,
-	wallpaperUrl,
-} from "./look";
+import { followWallpaper, painter, pictureReady } from "./behind-glass";
+import type { Frost } from "./look";
 import { useLook } from "./look-provider";
 
 type Kind = "window" | "pane" | "tile";
-
-// Without WebGL the CSS blur in styles.css stays.
-const library = import.meta.env.SSR
-	? null
-	: import("apple-liquid-glass-webgl").catch(() => null);
 
 /** Blur in px, on the sharp or the already softened wallpaper. The window is the thickest glass, the tiles are the clearest. */
 const BLUR: Record<Frost, Record<Kind, { soft?: boolean; px: number }>> = {
@@ -66,10 +56,10 @@ const EDGE = {
 	},
 } satisfies Record<Kind, object>;
 
-function options(kind: Kind, wallpaper: Wallpaper, frost: Frost) {
+function options(kind: Kind, frost: Frost) {
 	const { soft, px } = BLUR[frost][kind];
 	return {
-		backdrop: wallpaperUrl(wallpaper, soft),
+		backdrop: painter(soft ? "soft" : "sharp"),
 		tint: 0,
 		material: {
 			...EDGE[kind],
@@ -82,36 +72,40 @@ function options(kind: Kind, wallpaper: Wallpaper, frost: Frost) {
 	};
 }
 
-function useGlass(ref: RefObject<HTMLElement | null>, kind: Kind, look: Look) {
+function useGlass(ref: RefObject<HTMLElement | null>, kind: Kind) {
+	const { frost } = useLook().look;
 	const glass = useRef<LiquidGlass>(null);
-	const wallpaper = wallpaperOf(look);
-	const { frost } = look;
-	const start = useEffectEvent((Glass: typeof LiquidGlass) => {
-		if (ref.current) {
-			glass.current = new Glass(ref.current, options(kind, wallpaper, frost));
+	const start = useEffectEvent(() => {
+		// Without WebGL the blurred wallpaper of styles.css stays.
+		if (!(ref.current && LiquidGlass.isSupported())) {
+			return undefined;
 		}
+		glass.current = new LiquidGlass(ref.current, options(kind, frost));
+		return followWallpaper(glass.current);
 	});
 	useEffect(() => {
 		let gone = false;
-		void library?.then((loaded) => {
-			if (loaded && !gone) {
-				start(loaded.LiquidGlass);
+		let leave: (() => void) | undefined;
+		void pictureReady.then(() => {
+			if (!gone) {
+				leave = start();
 			}
 		});
 		return () => {
 			gone = true;
+			leave?.();
 			glass.current?.destroy();
 			glass.current = null;
 		};
 	}, []);
 	useEffect(() => {
-		glass.current?.update(options(kind, wallpaper, frost));
-	}, [kind, wallpaper, frost]);
+		glass.current?.update(options(kind, frost));
+	}, [kind, frost]);
 }
 
 export function Glass({ kind }: { kind: "window" | "pane" }) {
 	const box = useRef<HTMLDivElement>(null);
-	useGlass(box, kind, useLook().look);
+	useGlass(box, kind);
 	return (
 		<div
 			ref={box}
@@ -125,7 +119,7 @@ export function Glass({ kind }: { kind: "window" | "pane" }) {
 /** Draws every .glass-tile inside it on one canvas. */
 export function GlassTiles({ children }: { children: ReactNode }) {
 	const box = useRef<HTMLDivElement>(null);
-	useGlass(box, "tile", useLook().look);
+	useGlass(box, "tile");
 	return (
 		<div ref={box} className="relative isolate">
 			{children}

@@ -20,7 +20,8 @@ The tests in `src/links/` run the real SQL and the files in `drizzle/` on an in-
 
 - `src/server.ts` answers short links before React loads. Keep its imports small: they decide how fast a cold redirect is.
 - `src/routes/$.tsx` handles every other address: the password, expired and not found pages, and addresses of the old app.
-- `src/links/` holds the rules, queries and server functions for links. `src/window/` is the interface. `src/look/` is the theme, wallpaper, glass and snow.
+- `src/links/` holds the rules, queries and server functions for links. `src/window/` is the interface. `src/look/` is the theme, wallpaper, glass and snow. The pictures in `public/walls/` are frames of the shader in `silk.ts`, which moves from one to the next, and `--behind` in `styles.css` holds a tiny copy of each: change all three together.
+- `src/routes/_window.tsx` keeps one window open at `/` and at the release notes, so moving between them loses nothing.
 - `src/blog/` holds the release notes at `/blogs`. For a new release, add it on top of the list in `releases.ts` and its text as `releases/<version>.mdx`. The app then tells people who used an earlier version about it, once.
 
 ## Database
@@ -41,4 +42,5 @@ The tests in `src/links/` run the real SQL and the files in `drizzle/` on an in-
 - A deleted link keeps its row (`deletedAt`), so filter on it in every query.
 - `GlobalVisits`, `ExpiredTeensy` and `Teensy.password` belong to the old app. They stay until the owner drops them. Lock a link only through `lockWith`: it fills `password` with noise, because the old app opens any link where that column is empty.
 - React Compiler is on, so write components without `useMemo`, `useCallback` or `memo`. It silently skips a component that breaks its rules. The `react/refs` and `react/immutability` lint errors are how you find out, so fix those instead of disabling them.
+- `behind-glass.ts` stops the `scroll` events of elements and all `transitionrun` events at the window, because the glass library would redraw everything on each frame. Code that needs one of them will not hear it.
 - Glass inside glass only works when the outer one is a sibling layer (`<Glass />`), not a parent with a filter.

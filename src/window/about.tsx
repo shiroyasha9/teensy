@@ -1,7 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { Coffee } from "lucide-react";
 import { siGithub, siGoogleplay } from "simple-icons";
-import { LATEST, releasePath } from "@/blog/latest";
+import { LATEST, releaseLink } from "@/blog/latest";
 import { cn } from "@/ui/cn";
+import { Droplet } from "@/ui/droplet";
 import { Hand } from "@/ui/hand";
 import { Mark, VSCODE } from "@/ui/mark";
 import { Wordmark } from "@/ui/wordmark";
@@ -53,14 +55,9 @@ export const About = () => (
 		</ul>
 		<dl>
 			<Fact name={`New in ${LATEST}`}>
-				<a
-					href={releasePath(LATEST)}
-					target="_blank"
-					rel="noopener noreferrer"
-					className={LINK}
-				>
+				<Link {...NOTES} className={LINK}>
 					Read the release notes
-				</a>
+				</Link>
 			</Fact>
 			<Fact name="Something is wrong">
 				<a
@@ -77,43 +74,72 @@ export const About = () => (
 		</dl>
 	</>
 );
+const NOTES = { ...releaseLink(LATEST), preload: "intent" } as const;
 const LINK = "text-pop-ink underline underline-offset-3";
 
 /** The strip under the window, and under every page a visitor of a link can land on. */
 export const Footer = ({
-	home,
+	tabs,
 	className,
 }: {
-	/** On the home page nothing may leave it: that would lose the links someone just made without an account. */
-	home?: { onHome: () => void; onAbout: () => void };
+	/** In the window the first three are its tabs. */
+	tabs?: {
+		open: "home" | "notes" | "about";
+		onHome: () => void;
+		onNotes: () => void;
+		onAbout: () => void;
+	};
 	className?: string;
 }) => (
 	<footer
 		className={cn(
-			"glass-menu glass-edge relative flex h-11 items-center gap-1 rounded-full px-2 text-[13px] font-medium",
+			"glass-menu glass-edge relative flex h-11 items-center gap-1 rounded-full px-1.5 text-[13px] font-medium",
 			className,
 		)}
 	>
-		{home ? (
-			<button type="button" onClick={home.onHome} className={STRIP_TEXT}>
-				<Wordmark className="h-[17px]" />
-			</button>
+		{tabs ? (
+			<Droplet
+				at={["home", "notes", "about"].indexOf(tabs.open)}
+				role="navigation"
+				aria-label="Teensy"
+			>
+				<button
+					type="button"
+					data-drop-item
+					aria-current={tabs.open === "home" ? "page" : undefined}
+					onClick={tabs.onHome}
+					className={TAB}
+				>
+					<Wordmark className="h-[17px]" />
+				</button>
+				<Link
+					{...NOTES}
+					data-drop-item
+					aria-current={tabs.open === "notes" ? "page" : undefined}
+					onClick={tabs.onNotes}
+					className={TAB}
+				>
+					New in {LATEST}
+				</Link>
+				<button
+					type="button"
+					data-drop-item
+					aria-current={tabs.open === "about" ? "page" : undefined}
+					onClick={tabs.onAbout}
+					className={TAB}
+				>
+					About
+				</button>
+			</Droplet>
 		) : (
-			<a href="/" className={STRIP_TEXT}>
-				<Wordmark className="h-[17px]" />
-			</a>
-		)}
-		<a
-			href={releasePath(LATEST)}
-			target={home && "_blank"}
-			className={STRIP_TEXT}
-		>
-			New in {LATEST}
-		</a>
-		{home && (
-			<button type="button" onClick={home.onAbout} className={STRIP_TEXT}>
-				About
-			</button>
+			<>
+				<a href="/" className={cn(TAB, "hover:bg-on")}>
+					<Wordmark className="h-[17px]" />
+				</a>
+				<Link {...NOTES} className={cn(TAB, "hover:bg-on")}>
+					New in {LATEST}
+				</Link>
+			</>
 		)}
 		<span className="mx-1 h-4 w-px bg-line" />
 		{PLACES.map(({ name, href, path }) => (
@@ -124,12 +150,11 @@ export const Footer = ({
 				rel="noopener noreferrer"
 				aria-label={name}
 				title={name}
-				className={cn(STRIP, "w-8 justify-center text-dim hover:text-pop-ink")}
+				className="grid h-8 w-8 place-items-center rounded-full text-dim hover:bg-on hover:text-pop-ink max-phone:h-11"
 			>
 				<Icon path={path} />
 			</a>
 		))}
 	</footer>
 );
-const STRIP = "flex h-8 items-center rounded-full hover:bg-on max-phone:h-11";
-const STRIP_TEXT = `${STRIP} px-2.5`;
+const TAB = "flex h-8 items-center rounded-full px-3.5 max-phone:h-11";

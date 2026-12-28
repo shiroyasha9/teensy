@@ -1,14 +1,22 @@
 import type { ReactNode } from "react";
+import { cn } from "@/ui/cn";
 
 /** The big heading of the right pane. With a `host` it shows a short link. */
 export const Title = ({
 	host,
+	className,
 	children,
 }: {
 	host?: string;
+	className?: string;
 	children: ReactNode;
 }) => (
-	<h2 className="text-[27px] leading-[1.15] font-semibold tracking-[-0.035em] wrap-anywhere">
+	<h2
+		className={cn(
+			"text-[27px] leading-[1.15] font-semibold tracking-[-0.035em] wrap-anywhere",
+			className,
+		)}
+	>
 		{host && <span className="font-normal text-dim">{host}/</span>}
 		{host && <wbr />}
 		{children}

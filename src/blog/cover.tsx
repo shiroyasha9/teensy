@@ -1,20 +1,7 @@
-import type { ReactNode } from "react";
 import { dateText } from "@/links/format";
 import { type Wallpaper, wallpaperUrl } from "@/look/look";
-import { Snow } from "@/look/snow";
 import { cn } from "@/ui/cn";
 import { Hand } from "@/ui/hand";
-import { Footer } from "@/window/about";
-
-export const BlogPage = ({ children }: { children: ReactNode }) => (
-	<>
-		<Snow />
-		<main className="relative mx-auto grid min-h-dvh max-w-[760px] grid-cols-1 content-start justify-items-center gap-6 px-5 py-14 max-phone:px-3 max-phone:py-4">
-			{children}
-			<Footer />
-		</main>
-	</>
-);
 
 /** The picture of a release: its number, pinched, on one of the wallpapers. */
 export const Cover = ({
