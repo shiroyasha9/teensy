@@ -8,7 +8,6 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { announceRelease, LATEST, releaseLink } from "@/blog/latest";
-import { plural } from "@/links/format";
 import { homeQuery } from "@/links/use-links";
 import { toast } from "@/ui/toast";
 import { Window } from "@/window/window";
@@ -30,7 +29,7 @@ function Layout() {
 	});
 	useEffect(() => {
 		if (error) {
-			toast("You are not signed in. Google sign-in was stopped");
+			toast("Google sign-in was cancelled. You are still signed out");
 		}
 		if (error || claim) {
 			history.replaceState(history.state, "", "/");
@@ -39,7 +38,9 @@ function Layout() {
 	useEffect(() => {
 		if (data.moved) {
 			toast(
-				`Added ${plural(data.moved, "link")} you made here to your account`,
+				data.moved === 1
+					? "Added the link you created here to your account"
+					: `Added the ${data.moved} links you created here to your account`,
 			);
 		}
 	}, [data.moved]);

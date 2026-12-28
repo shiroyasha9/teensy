@@ -9,8 +9,29 @@ import {
 import { db } from "@/server/db";
 import { host } from "@/server/env";
 import { Visitor } from "@/window/visitor";
+import { pageHead } from "./-page-head";
 
 const STATUS = { locked: 200, missing: 404, expired: 410, blocked: 410 };
+
+/** Shown when someone shares such a link in a chat, so it must not say where the link goes. */
+const ABOUT = {
+	locked: {
+		title: "This link has a password - Teensy",
+		description: "Enter the password to open it.",
+	},
+	expired: {
+		title: "This link has expired - Teensy",
+		description: "Whoever made it set it to expire. Ask them for a new one.",
+	},
+	blocked: {
+		title: "Teensy stopped this link",
+		description: "It does not lead to a web page.",
+	},
+	missing: {
+		title: "No link at this address - Teensy",
+		description: "Check the spelling. Capital letters count.",
+	},
+};
 
 /** Where pages of the old app live now. */
 function moved(slug: string, search: URLSearchParams) {
@@ -63,7 +84,7 @@ export const Route = createFileRoute("/$")({
 		slug: serverContext?.slug ?? params._splat ?? "",
 		host: serverContext?.host ?? "teensy.tech",
 	}),
-	head: () => ({ meta: [{ name: "robots", content: "noindex" }] }),
+	head: ({ loaderData }) => pageHead(ABOUT[loaderData?.kind ?? "missing"]),
 	component: Page,
 });
 

@@ -1,3 +1,4 @@
+import { Clock, Lock, type LucideIcon, SearchX, ShieldX } from "lucide-react";
 import {
 	type FormEvent,
 	type ReactNode,
@@ -5,7 +6,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { plural } from "@/links/format";
+import { claimPath, plural } from "@/links/format";
 import { aliasProblem } from "@/links/rules";
 import { unlock } from "@/links/use-links";
 import { Glass } from "@/look/glass";
@@ -15,6 +16,13 @@ import { Hand } from "@/ui/hand";
 import { Footer } from "./about";
 
 type Kind = "locked" | "expired" | "missing" | "blocked";
+
+const BADGES = {
+	locked: Lock,
+	expired: Clock,
+	missing: SearchX,
+	blocked: ShieldX,
+};
 
 /** What someone sees when a short link does not go straight through. */
 export function Visitor({
@@ -28,9 +36,9 @@ export function Visitor({
 }) {
 	const [opening, setOpening] = useState(false);
 	return (
-		<Card pinch={opening}>
+		<Card pinch={opening} badge={BADGES[kind]}>
 			{kind === "locked" ? (
-				<Locked slug={slug} onOpen={() => setOpening(true)} />
+				<Locked slug={slug} host={host} onOpen={() => setOpening(true)} />
 			) : (
 				<Stopped kind={kind} slug={slug} host={host} />
 			)}
@@ -52,16 +60,25 @@ export const Problem = () => (
 
 const Card = ({
 	pinch,
+	badge: Badge,
 	children,
 }: {
 	pinch?: boolean;
+	badge?: LucideIcon;
 	children: ReactNode;
 }) => (
 	<main className="relative grid min-h-dvh grid-cols-1 place-items-center px-5 py-24 max-phone:px-4">
 		<Snow />
 		<div className="glass-window glass-edge relative isolate grid w-[min(430px,100%)] grid-cols-1 justify-items-center gap-2.5 rounded-[26px] px-9 pt-10 pb-[34px] text-center">
 			<Glass kind="window" />
-			<Hand pinch={pinch} className="mb-1.5 size-[76px]" />
+			<div className="relative mb-1.5">
+				<Hand pinch={pinch} className="size-[76px]" />
+				{Badge && (
+					<span className="absolute -right-1 bottom-0 grid size-[30px] place-items-center rounded-full bg-ink text-on-ink">
+						<Badge size={16} strokeWidth={2.2} />
+					</span>
+				)}
+			</div>
 			{children}
 		</div>
 		<Footer className="fixed bottom-6" />
@@ -110,22 +127,24 @@ function Stopped({
 		<>
 			<Heading {...text} />
 			<a
-				href={
-					free // In quotes, or the router reads a name like 1e5 as a number.
-						? `/?new=${encodeURIComponent(JSON.stringify(slug))}`
-						: "/"
-				}
+				href={free ? claimPath(slug) : "/"}
 				className={`${buttonClass("quiet")} mt-3`}
 			>
-				{free
-					? "Make your own link with this name"
-					: "Make your own short link"}
+				{free ? "Create a link with this name" : "Create your own short link"}
 			</a>
 		</>
 	);
 }
 
-function Locked({ slug, onOpen }: { slug: string; onOpen: () => void }) {
+function Locked({
+	slug,
+	host,
+	onOpen,
+}: {
+	slug: string;
+	host: string;
+	onOpen: () => void;
+}) {
 	const [password, setPassword] = useState("");
 	const [message, setMessage] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -160,8 +179,13 @@ function Locked({ slug, onOpen }: { slug: string; onOpen: () => void }) {
 	return (
 		<>
 			<Heading
-				title="This link has a password"
-				text="The person who sent it to you can tell you what it is."
+				title={
+					<>
+						{host}/<wbr />
+						{slug} needs a password
+					</>
+				}
+				text="Ask the person who sent you the link."
 			/>
 			<form onSubmit={send} className="mt-3.5 flex w-full gap-2">
 				<input

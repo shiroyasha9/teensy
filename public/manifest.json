@@ -1,12 +1,15 @@
 {
-	"theme_color": "#0c0a10",
-	"background_color": "#0c0a10",
-	"display": "standalone",
-	"scope": "/",
-	"start_url": "/",
+	"id": "/",
 	"name": "Teensy",
 	"short_name": "Teensy",
-	"description": "Long links, pinched short. Paste a link, give it a name, share it.",
+	"description": "Paste a long link and get a short one to share. Free, with no ads.",
+	"lang": "en",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"theme_color": "#1c154f",
+	"background_color": "#1c154f",
+	"categories": ["utilities", "productivity"],
 	"icons": [
 		{
 			"src": "/icon-192x192.png",
@@ -27,6 +30,12 @@
 			"src": "/icon-512x512.png",
 			"sizes": "512x512",
 			"type": "image/png"
+		},
+		{
+			"src": "/icon-maskable-512x512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
 		}
 	]
 }

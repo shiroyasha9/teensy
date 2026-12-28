@@ -8,7 +8,7 @@ URL shortener at teensy.tech, built with TanStack Start, Drizzle, Better Auth an
 2. `bun run db:dev` starts a throwaway Postgres in `.data` with sample links. Keep it running.
 3. `bun run dev`, then open http://localhost:3000.
 
-No `.env` is needed. Without Google keys, "Continue with Google" signs in as the sample person. The locked sample links open with the password `teensy`.
+No `.env` is needed. Without Google keys, "Sign in with Google" signs in as the sample person. The locked sample links open with the password `teensy`.
 
 ## Check your work
 
@@ -20,15 +20,17 @@ The tests in `src/links/` run the real SQL and the files in `drizzle/` on an in-
 
 - `src/server.ts` answers short links before React loads. Keep its imports small: they decide how fast a cold redirect is.
 - `src/routes/$.tsx` handles every other address: the password, expired and not found pages, and addresses of the old app.
-- `src/links/` holds the rules, queries and server functions for links. `src/window/` is the interface. `src/look/` is the theme, wallpaper, glass and snow. The pictures in `public/walls/` are frames of the shader in `silk.ts`, which moves from one to the next, and `--behind` in `styles.css` holds a tiny copy of each: change all three together.
+- `src/links/` holds the rules, queries and server functions for links. `src/window/` is the interface. `src/look/` is the theme, wallpaper, glass and snow. The pictures in `public/walls/` are frames of the shader in `silk.ts`, which moves from one to the next, `--behind` in `styles.css` holds a tiny copy of each, and `WALL_COLOR` in `look.ts` the colour of its top edge: change all four together.
 - `src/routes/_window.tsx` keeps one window open at `/` and at the release notes, so moving between them loses nothing.
+- On a phone the same markup becomes loose pieces of glass on the bare wallpaper, and the right pane a sheet that follows the finger (`src/window/sheet.ts`). The server does not know the screen, so the first paint must come from `max-phone:` classes and the phone block in `styles.css`, not from `usePhone`.
+- `pageHead` in `src/routes/-page-head.ts` gives each page its title, description and share data.
 - `src/blog/` holds the release notes at `/blogs`. For a new release, add it on top of the list in `releases.ts` and its text as `releases/<version>.mdx`. The app then tells people who used an earlier version about it, once.
 
 ## Database
 
 - To change the schema, edit `src/server/db/schema.ts` and run `bun run db:generate`. It writes SQL to `drizzle/` and does not connect.
 - `db:studio` opens the local database. `db:migrate:live` and `db:studio:live` open the live one through `LIVE_DATABASE_URL`: show the owner the command and wait for a go before you run either.
-- Each pushed branch gets its own Neon database. Before the build, `scripts/preview-db.ts` applies `drizzle/` to it and adds the sample links. "Continue with Google" signs in as the sample person there too, so you can test everything on a preview.
+- Each pushed branch gets its own Neon database. Before the build, `scripts/preview-db.ts` applies `drizzle/` to it and adds the sample links. "Sign in with Google" signs in as the sample person there too, so you can test everything on a preview.
 - Once a branch is pushed, add a new migration instead of editing its last one: the preview has already applied that one.
 - The app refuses to start in development with a database that is not on this computer, and on a preview without `PREVIEW_DATABASE_URL`. Do not work around either.
 - The live database has five early migrations that are not in `drizzle/`. Test any change to the migration history on a copy first.
@@ -45,4 +47,5 @@ The tests in `src/links/` run the real SQL and the files in `drizzle/` on an in-
 - `GlobalVisits`, `ExpiredTeensy` and `Teensy.password` belong to the old app. They stay until the owner drops them. Lock a link only through `lockWith`: it fills `password` with noise, because the old app opens any link where that column is empty.
 - React Compiler is on, so write components without `useMemo`, `useCallback` or `memo`. It silently skips a component that breaks its rules. The `react/refs` and `react/immutability` lint errors are how you find out, so fix those instead of disabling them.
 - `behind-glass.ts` stops the `scroll` events of elements and all `transitionrun` events at the window, because the glass library would redraw everything on each frame. Code that needs one of them will not hear it.
+- A `mask`, `filter`, `opacity` or `backdrop-filter` on an element cuts off the blur of all glass inside it.
 - Glass inside glass only works when the outer one is a sibling layer (`<Glass />`), not a parent with a filter.

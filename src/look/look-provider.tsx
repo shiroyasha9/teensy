@@ -1,5 +1,11 @@
 import { createContext, type ReactNode, use, useState } from "react";
-import { LOOK_COOKIE, type Look, wallpaperOf, writeLook } from "./look";
+import {
+	LOOK_COOKIE,
+	type Look,
+	WALL_COLOR,
+	wallpaperOf,
+	writeLook,
+} from "./look";
 import { Wallpaper } from "./wallpaper";
 
 const LookContext = createContext<{
@@ -29,11 +35,17 @@ export function LookProvider({
 	const change = (part: Partial<Look>) => {
 		const next = { ...look, ...part };
 		setLook(next);
-		Object.assign(document.documentElement.dataset, {
+		const wallpaper = wallpaperOf(next);
+		const page = document.documentElement;
+		Object.assign(page.dataset, {
 			theme: next.theme,
 			frost: next.frost,
-			wallpaper: wallpaperOf(next),
+			wallpaper,
 		});
+		page.style.setProperty("--wall", WALL_COLOR[wallpaper]);
+		document
+			.querySelector("meta[name=theme-color]")
+			?.setAttribute("content", WALL_COLOR[wallpaper]);
 		// oxlint-disable-next-line unicorn/no-document-cookie -- the Cookie Store API is missing in Firefox
 		document.cookie = `${LOOK_COOKIE}=${writeLook(next)};path=/;max-age=${YEAR};samesite=lax`;
 	};

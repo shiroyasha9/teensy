@@ -13,7 +13,7 @@ export const Title = ({
 }) => (
 	<h2
 		className={cn(
-			"text-[27px] leading-[1.15] font-semibold tracking-[-0.035em] wrap-anywhere",
+			"text-[27px] leading-[1.15] font-semibold tracking-[-0.035em] wrap-break-word",
 			className,
 		)}
 	>

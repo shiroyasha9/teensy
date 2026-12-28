@@ -1,13 +1,14 @@
 import { ArrowUpRight, Clock, Lock, type LucideIcon } from "lucide-react";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import type { Release } from "@/blog/releases";
-import { expiryColor, expiryText, pretty } from "@/links/format";
+import { expiryColor, expiryText, leftText, pretty } from "@/links/format";
 import type { Link, Links } from "@/links/use-links";
 import { GlassTiles } from "@/look/glass";
 import { IconButton } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { brandOf, Favicon } from "@/ui/favicon";
 import { Keys } from "@/ui/keys";
+import { Spark } from "@/ui/spark";
 import { CopyIcon } from "./copy";
 import type { CreateHandle } from "./link-form";
 
@@ -16,6 +17,8 @@ export type LinkItem = { key: string; kind: "link"; link: Link };
 /** What an action can do to the right side of the window. */
 export type Pane = CreateHandle & {
 	enter: () => void;
+	/** Opens the empty form, with this name in it. */
+	start: (alias: string) => void;
 };
 export type ActionItem = {
 	key: string;
@@ -26,7 +29,7 @@ export type ActionItem = {
 	detail: string;
 	/** Extra words that find it in the search. */
 	find?: string;
-	/** What Enter does, in one word. Without it there is nothing to run. */
+	/** What the button under the details says. Without it they have no button, or their own. */
 	verb?: string;
 	/** A click runs it at once, because there is nothing to show first. */
 	instant?: boolean;
@@ -51,6 +54,16 @@ type Actions = {
 	onPick: (item: Item) => void;
 	onRun: (item: Item) => void;
 };
+
+/** The small coloured square with an icon that marks a command. */
+export const Chip = ({ hue, icon: Icon }: Pick<ActionItem, "hue" | "icon">) => (
+	<span
+		style={{ background: `var(--${hue})` }}
+		className="grid size-6 flex-none place-items-center rounded-[7px] text-white inset-shadow-[0_1px_0_#ffffff40]"
+	>
+		<Icon size={14} strokeWidth={2.2} />
+	</span>
+);
 
 const OpenIcon = ({
 	link,
@@ -95,12 +108,7 @@ function Row({
 						<Favicon url={item.link.url} />
 					</span>
 				) : (
-					<span
-						style={{ background: `var(--${item.hue})` }}
-						className="grid size-6 flex-none place-items-center rounded-[7px] text-white inset-shadow-[0_1px_0_#ffffff40]"
-					>
-						<item.icon size={14} strokeWidth={2.2} />
-					</span>
+					<Chip hue={item.hue} icon={item.icon} />
 				)}
 				<span className="flex min-w-0 flex-1 items-baseline gap-3 max-phone:grid max-phone:gap-0">
 					<strong className="max-w-[62%] flex-none truncate text-[15px] font-medium tracking-[-0.005em] max-phone:max-w-none">
@@ -120,7 +128,7 @@ function Row({
 							expiryColor(item.link),
 						)}
 					>
-						{expiryText(item.link)}
+						{leftText(item.link)}
 					</span>
 				)}
 			</button>
@@ -134,7 +142,7 @@ function Row({
 	);
 }
 
-export const Rows = ({
+export function Rows({
 	title,
 	items,
 	selected,
@@ -143,16 +151,30 @@ export const Rows = ({
 	title: string;
 	items: (LinkItem | ActionItem)[];
 	selected?: Item;
-} & Actions) => (
-	<section>
-		<h2 className={HEAD}>{title}</h2>
-		<ul>
-			{items.map((item) => (
-				<Row key={item.key} item={item} on={item === selected} {...act} />
-			))}
-		</ul>
-	</section>
-);
+} & Actions) {
+	const [whole, setWhole] = useState(false);
+	// On a phone the commands are under the links, so a long list starts with eight rows there.
+	const cut = !whole && items.length > 10;
+	return (
+		<section className="phone-glass max-phone:mt-3 max-phone:rounded-[28px] max-phone:p-1.5">
+			<h2 className={HEAD}>{title}</h2>
+			<ul className={cut ? "max-phone:[&>:nth-child(n+9)]:hidden" : undefined}>
+				{items.map((item) => (
+					<Row key={item.key} item={item} on={item === selected} {...act} />
+				))}
+			</ul>
+			{cut && (
+				<button
+					type="button"
+					onClick={() => setWhole(true)}
+					className="hidden h-12 w-full rounded-[22px] font-semibold text-pop-ink active:bg-on max-phone:block"
+				>
+					Show all {items.length}
+				</button>
+			)}
+		</section>
+	);
+}
 
 export const Tiles = ({
 	items,
@@ -161,19 +183,22 @@ export const Tiles = ({
 	onRun,
 }: { items: LinkItem[]; selected?: Item } & Omit<Actions, "links">) => (
 	<GlassTiles>
-		<h2 className={HEAD}>Most used</h2>
+		<h2 className={cn(HEAD, "max-phone:sr-only")}>Most used</h2>
 		<ul
 			data-tiles
-			className="grid grid-cols-4 gap-[9px] px-1 pt-0.5 pb-1.5 max-narrow:grid-cols-2 max-phone:grid-cols-4 max-phone:gap-2"
+			className="grid grid-cols-4 gap-[9px] px-1 pt-0.5 pb-1.5 max-narrow:grid-cols-2 max-phone:grid-cols-4 max-phone:gap-2.5 max-phone:px-0"
 		>
 			{items.map((item, i) => {
 				const { link } = item;
 				const color = brandOf(link.url)?.color;
+				// On a phone the first ones are large, and the rest are in a row of small ones.
+				const large = i < 4;
 				return (
 					<li
 						key={item.key}
 						data-on={item === selected}
-						className="group relative"
+						data-large={large}
+						className="group relative max-phone:data-[large=true]:col-span-2"
 					>
 						<button
 							type="button"
@@ -182,15 +207,24 @@ export const Tiles = ({
 							style={{ "--brand": color } as CSSProperties}
 							onClick={() => onPick(item)}
 							onDoubleClick={() => onRun(item)}
-							className="glass-tile glass-edge relative flex h-[84px] w-full flex-col justify-between rounded-[18px] p-[13px] text-left outline-offset-2 outline-(--tile-ring) group-data-[on=true]:outline-2 max-phone:h-20 max-phone:rounded-2xl max-phone:p-[11px]"
+							className="glass-tile glass-edge relative flex h-[84px] w-full flex-col justify-between rounded-[18px] p-[13px] text-left outline-offset-2 outline-(--tile-ring) max-phone:rounded-[22px] max-phone:p-3 max-phone:transition-transform max-phone:duration-150 max-phone:ease-out max-phone:group-data-[large=true]:h-[112px] max-phone:group-data-[large=true]:rounded-[26px] max-phone:group-data-[large=true]:p-4 max-phone:active:scale-[0.97] phone:group-data-[on=true]:outline-2"
 						>
-							<Favicon url={link.url} className="size-[22px] text-white!" />
+							<Favicon
+								url={link.url}
+								className="size-[22px] text-white! max-phone:group-data-[large=true]:size-[26px]"
+							/>
 							<strong
 								data-clock={!!link.expiresAt}
-								className="w-full truncate text-[14.5px] font-semibold tracking-[-0.01em] text-shadow-[0_1px_2px_#0005] data-[clock=true]:pr-5 max-phone:text-[13px]"
+								className="w-full truncate text-[14.5px] font-semibold tracking-[-0.01em] text-shadow-[0_1px_2px_#0005] data-[clock=true]:pr-5 max-phone:text-[13px] max-phone:group-data-[large=true]:text-[17px]"
 							>
 								{link.alias}
 							</strong>
+							{large && (
+								<Spark
+									days={link.days}
+									className="absolute right-4 bottom-[46px] hidden h-[26px] w-[42%] text-white/75 max-phone:block"
+								/>
+							)}
 							{link.expiresAt && (
 								<Clock
 									size={14}
@@ -206,7 +240,7 @@ export const Tiles = ({
 						<OpenIcon
 							link={link}
 							onOpen={() => onRun(item)}
-							className="absolute top-[7px] right-[7px] text-white opacity-0 group-hover:opacity-100 hover:bg-white/20 hover:text-white max-phone:hidden"
+							className="absolute top-[7px] right-[7px] text-white opacity-0 group-hover:opacity-100 hover:bg-white/20 hover:text-white max-phone:top-1 max-phone:right-1 max-phone:rounded-full max-phone:opacity-100 max-phone:group-data-[large=false]:hidden"
 						/>
 					</li>
 				);

@@ -24,7 +24,7 @@ import {
 	restoreLink,
 	updateLink,
 } from "./links.server";
-import { MAX_AT_ONCE, withQuery } from "./rules";
+import { MAX_AT_ONCE, MAX_HOURS, withQuery } from "./rules";
 import { unlockLink } from "./unlock.server";
 
 export type { Link, LinkChange, NewLink };
@@ -96,7 +96,7 @@ export const getHome = createServerFn().handler(async () => {
 });
 
 const password = z.string().max(200);
-const hours = z.number().int().min(1).max(87_600);
+const hours = z.number().positive().max(MAX_HOURS);
 const newLink = z.object({
 	url: z.string(),
 	alias: z.string().optional(),

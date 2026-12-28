@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createAuthClient } from "better-auth/client";
 import { toast } from "@/ui/toast";
+import { claimPath } from "./format";
 import { removeAccount } from "./functions";
 import { homeQuery } from "./use-links";
 
@@ -27,7 +28,7 @@ export function useSession(sample: boolean) {
 			const answer = await auth.signIn
 				.social({
 					provider: "google",
-					callbackURL: claim ? `/?${new URLSearchParams({ new: claim })}` : "/",
+					callbackURL: claim ? claimPath(claim) : "/",
 					errorCallbackURL: "/",
 				})
 				.catch(() => null);

@@ -46,9 +46,9 @@ const FILTERS: Filter[] = [
 	{
 		key: "command:quiet",
 		icon: ChartNoAxesColumn,
-		name: "Links nobody opened this month",
+		name: "Links nobody opened in 30 days",
 		test: (l) => sum(l.days) === 0,
-		none: "Every link was opened this month",
+		none: "Every link was opened in the last 30 days",
 	},
 ];
 
@@ -61,7 +61,6 @@ export const WAYS: ActionItem[] = [
 		name: "Create link",
 		hue: "violet",
 		detail: "Copies it for you",
-		verb: "Create",
 		run: (pane) => pane.save(),
 	},
 	{
@@ -71,7 +70,6 @@ export const WAYS: ActionItem[] = [
 		hue: "blue",
 		name: "Choose the name",
 		detail: "",
-		verb: "Choose",
 		run: (pane) => pane.focus("alias"),
 	},
 	{
@@ -81,7 +79,6 @@ export const WAYS: ActionItem[] = [
 		hue: "amber",
 		name: "Create for a week",
 		detail: "Then it stops working",
-		verb: "Create",
 		run: (pane) => pane.save({ expiresInHours: 7 * 24 }),
 	},
 	{
@@ -91,7 +88,6 @@ export const WAYS: ActionItem[] = [
 		hue: "teal",
 		name: "Add a password",
 		detail: "Asked before it opens",
-		verb: "Choose",
 		run: (pane) => pane.focus("password"),
 	},
 ];
@@ -103,8 +99,19 @@ export const createAll = (count: number): ActionItem => ({
 	hue: "violet",
 	name: `Create ${count} links`,
 	detail: "Each one gets its own name",
-	verb: "Create",
 	run: (pane) => pane.save(),
+});
+
+/** Offered when nothing was found for the words in the search field. */
+export const createNamed = (alias: string): ActionItem => ({
+	key: "command:named",
+	kind: "command",
+	icon: Plus,
+	hue: "violet",
+	name: `Create a link called ${alias}`,
+	detail: "",
+	instant: true,
+	run: (pane) => pane.start(alias),
 });
 
 /** The commands for this person, in the order of the list. */
@@ -141,7 +148,7 @@ export function commandsFor({
 			icon: Plus,
 			hue: "pink",
 			name: "New link",
-			detail: "Or paste the address above",
+			detail: "Or paste a long link above",
 			find: "create make shorten add",
 			run: (pane) => pane.enter(),
 		},
@@ -226,7 +233,7 @@ export function commandsFor({
 }
 
 /** Every typed word has to start a word of the command. */
-export function matches(item: ActionItem, text: string) {
+export function matches(item: Pick<ActionItem, "name" | "find">, text: string) {
 	const words = `${item.name} ${item.find ?? ""}`.toLowerCase().split(/\s+/);
 	return text
 		.split(/\s+/)

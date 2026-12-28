@@ -9,6 +9,8 @@ export type MenuAction = {
 	/** The key that runs it together with ⌘ or Ctrl. */
 	key?: string;
 	bad?: boolean;
+	/** The details have a button for it, so the menu of a phone leaves it out. */
+	inDetails?: boolean;
 	run: () => void;
 };
 
@@ -64,7 +66,7 @@ export function Menu({
 			data-side={side}
 			onKeyDown={onKeyDown}
 			onMouseDown={(e) => e.target === input.current || e.preventDefault()}
-			className="glass-edge glass-menu absolute bottom-[74px] z-20 w-[290px] rounded-[20px] p-1.5 data-[side=account]:left-[18px] data-[side=actions]:right-[18px] max-phone:bottom-[calc(74px+env(safe-area-inset-bottom))] max-phone:w-[min(320px,calc(100%-36px))]"
+			className="glass-edge glass-menu absolute bottom-[74px] z-20 w-[290px] rounded-[20px] p-1.5 data-[side=account]:left-[18px] data-[side=actions]:right-[18px] max-phone:z-40 max-phone:rounded-[26px] max-phone:data-[side=account]:top-[calc(64px+env(safe-area-inset-top))] max-phone:data-[side=account]:right-4 max-phone:data-[side=account]:bottom-auto max-phone:data-[side=account]:left-auto max-phone:data-[side=actions]:right-5 max-phone:data-[side=actions]:bottom-[calc(76px+env(safe-area-inset-bottom))]"
 		>
 			<p className="sr-only" aria-live="polite">
 				{found[row]?.name}
@@ -85,7 +87,7 @@ export function Menu({
 							data-bad={action.bad}
 							onPointerMove={() => setAt(i)}
 							onClick={() => run(action)}
-							className="flex h-10 w-full items-center gap-[11px] rounded-xl pr-[9px] pl-[11px] text-left data-[bad=true]:text-bad data-[on=true]:bg-on max-phone:h-11"
+							className="flex h-10 w-full items-center gap-[11px] rounded-xl pr-[9px] pl-[11px] text-left data-[bad=true]:text-bad data-[on=true]:bg-on max-phone:h-12 max-phone:rounded-[20px] max-phone:text-base max-phone:active:bg-on max-phone:data-[on=true]:bg-transparent"
 						>
 							<action.icon size={16} strokeWidth={1.8} />
 							<span className="flex-1">{action.name}</span>
@@ -112,7 +114,7 @@ export function Menu({
 				aria-label="Search actions"
 				autoComplete="off"
 				spellCheck={false}
-				className="mt-1.5 h-10 w-full border-t border-line px-[11px] pt-1 outline-0 max-phone:text-base"
+				className="mt-1.5 h-10 w-full border-t border-line px-[11px] pt-1 outline-0 max-phone:hidden"
 			/>
 		</div>
 	);

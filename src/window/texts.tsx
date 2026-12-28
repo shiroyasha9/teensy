@@ -1,15 +1,6 @@
 import type { ReactNode } from "react";
-import { siGoogle } from "simple-icons";
-import { Button } from "@/ui/button";
-import { Hand } from "@/ui/hand";
 import { Keys } from "@/ui/keys";
-import { Mark } from "@/ui/mark";
-import { Wordmark } from "@/ui/wordmark";
 import { Title } from "./title";
-
-export const GoogleMark = () => (
-	<Mark path={siGoogle.path} className="size-4" />
-);
 
 export const Text = ({
 	title,
@@ -24,30 +15,6 @@ export const Text = ({
 		<Title>{title}</Title>
 		{text && <p className="max-w-[44ch] text-[15px] text-dim">{text}</p>}
 		{children}
-	</div>
-);
-
-export const SignedOut = ({
-	busy,
-	onSignIn,
-}: {
-	busy: boolean;
-	onSignIn: () => void;
-}) => (
-	<div className="grid h-full content-center justify-items-start gap-4 px-2.5">
-		<Hand pinch={busy} className="-ml-2 size-[104px]" />
-		<Wordmark className="h-7" />
-		<h2 className="text-[34px] leading-[1.15] font-semibold tracking-[-0.035em]">
-			Long links, pinched short.
-		</h2>
-		<p className="max-w-[424px] text-base leading-normal text-dim">
-			Paste one above and it’s ready to share, no account needed. Sign in to
-			keep your links, see how often they are opened, and change them later.
-		</p>
-		<Button onClick={onSignIn} className="mt-1.5">
-			<GoogleMark />
-			{busy ? "Waiting for Google…" : "Continue with Google"}
-		</Button>
 	</div>
 );
 

@@ -1,7 +1,8 @@
 import { Download, Pencil, Share } from "lucide-react";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import {
-	dateText,
+	createdText,
+	expiredAgo,
 	expiryColor,
 	expiryText,
 	lastOpened,
@@ -14,19 +15,52 @@ import { Bars } from "@/ui/bars";
 import { Button } from "@/ui/button";
 import { brandOf, Favicon } from "@/ui/favicon";
 import { Qr } from "@/ui/qr";
+import { toast } from "@/ui/toast";
 import { usePhone } from "@/ui/use-phone";
 import { CopyButton } from "./copy";
 import { Fact, Title } from "./title";
 
-export function Detail({
-	link,
-	links,
-	onEdit,
-}: {
-	link: Link;
-	links: Links;
-	onEdit: () => void;
-}) {
+type Props = { link: Link; links: Links; onEdit: () => void };
+
+/** Says that nobody gets through this link, and how to change that. */
+function Stopped({ link, links, onEdit }: Props) {
+	const [busy, setBusy] = useState(false);
+	const expired = expiredAgo(link);
+	if (!expired && safeDestination(link.url)) {
+		return null;
+	}
+	const revive = async () => {
+		setBusy(true);
+		const { alias, url } = link;
+		const result = await links.update(link, {
+			alias,
+			url,
+			expiresInHours: null,
+		});
+		setBusy(false);
+		if (!result.ok) {
+			toast(result.message);
+		}
+	};
+	return (
+		<div className="flex items-center justify-between gap-4 rounded-2xl bg-on py-3 pr-3 pl-4 max-phone:flex-col max-phone:items-start">
+			<p>
+				{expired
+					? `This link expired ${expired}. People who open it see a page that says so.`
+					: "Teensy doesn’t open this link, because it is not a web, email or phone link."}
+			</p>
+			<Button
+				className="h-9 px-3.5"
+				disabled={busy}
+				onClick={expired ? revive : onEdit}
+			>
+				{expired ? "Make it work again" : "Change where it goes"}
+			</Button>
+		</div>
+	);
+}
+
+export function Detail({ link, links, onEdit }: Props) {
 	const phone = usePhone();
 	return (
 		<div
@@ -34,10 +68,11 @@ export function Detail({
 			className="contents"
 		>
 			<div aria-hidden="true" className="tint-glow" />
-			<header className="flex items-start justify-between gap-4 max-phone:flex-col">
-				<div className="min-w-0 max-phone:w-full">
+			<header className="flex flex-wrap items-start justify-between gap-4 max-phone:flex-col">
+				{/* As wide as the longest word of the name, so the buttons go under it before it breaks. */}
+				<div className="min-w-0 flex-[1_1_min-content] max-phone:w-full max-phone:flex-none">
 					<Title host={links.host}>{link.alias}</Title>
-					<p className="mt-2 flex items-center gap-2 text-dim">
+					<p className="mt-2 flex w-0 min-w-full items-center gap-2 text-dim">
 						<Favicon url={link.url} className="size-4" />
 						<a
 							href={safeDestination(link.url) ?? undefined}
@@ -69,12 +104,21 @@ export function Detail({
 					)}
 				</div>
 			</header>
-			<Bars days={link.days} timeZone={links.timeZone} />
+			{links.user && <Stopped link={link} links={links} onEdit={onEdit} />}
+			{links.user && link.total > 0 && (
+				<Bars days={link.days} timeZone={links.timeZone} />
+			)}
 			<div className="flex items-start gap-7">
 				<dl className="flex-1">
-					<Fact name="Opened">{plural(link.total, "time")}</Fact>
-					<Fact name="Last opened">{lastOpened(link)}</Fact>
-					<Fact name="Created">{dateText(link.createdAt, links.timeZone)}</Fact>
+					{links.user && (
+						<Fact name="Opened in total">
+							{link.total ? plural(link.total, "time") : "Not yet"}
+						</Fact>
+					)}
+					{links.user && link.total > 0 && (
+						<Fact name="Last opened">{lastOpened(link)}</Fact>
+					)}
+					<Fact name="Created">{createdText(link, links.timeZone)}</Fact>
 					<Fact name="Password">{link.locked ? "On" : "Off"}</Fact>
 					<Fact name="Expires">
 						<span className={expiryColor(link)}>{expiryText(link)}</span>
@@ -95,7 +139,8 @@ export function Detail({
 			</div>
 			{!links.user && (
 				<p className="text-dim">
-					This link was made without an account, so it can’t be changed later.
+					Sign in on this browser within 7 days to change this link and see how
+					often it is opened.
 				</p>
 			)}
 		</div>

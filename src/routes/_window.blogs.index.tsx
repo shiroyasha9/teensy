@@ -1,16 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LATEST } from "@/blog/latest";
 import { ReleaseNote } from "@/blog/release-note";
+import { pageHead } from "./-page-head";
 
 export const Route = createFileRoute("/_window/blogs/")({
-	head: () => ({
-		meta: [
-			{ title: "What’s new in Teensy" },
-			{
-				name: "description",
-				content: "Release notes for every version of Teensy.",
-			},
-		],
-	}),
+	head: () =>
+		pageHead({
+			title: "What’s new - Teensy",
+			description:
+				"What changed in each version of Teensy, the free link shortener.",
+			path: "/blogs",
+		}),
 	component: () => <ReleaseNote version={LATEST} />,
 });

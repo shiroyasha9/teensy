@@ -20,5 +20,14 @@ export const auth = betterAuth({
 	// Only for the sample person.
 	emailAndPassword: { enabled: hasSamples, disableSignUp: true },
 	advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } },
+	databaseHooks: {
+		session: {
+			create: {
+				// Better Auth would store them, and nothing here uses them.
+				before: () =>
+					Promise.resolve({ data: { ipAddress: null, userAgent: null } }),
+			},
+		},
+	},
 	plugins: [tanstackStartCookies()],
 });

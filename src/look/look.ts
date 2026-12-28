@@ -57,5 +57,13 @@ export const snows = ({ snow }: Look) =>
 export const wallpaperOf = ({ theme, wallpaper }: Look): Wallpaper =>
 	wallpaper ?? (theme === "dark" ? "dusk" : "mist");
 
+/** The colour along the top of each wallpaper, for the bars of the browser around the page. */
+export const WALL_COLOR: Record<Wallpaper, string> = {
+	dusk: "#1c154f",
+	ember: "#521111",
+	lagoon: "#061c1f",
+	mist: "#d5b5a5",
+};
+
 export const wallpaperUrl = (name: Wallpaper, soft = false) =>
 	`/walls/${name}${soft ? "-soft" : ""}.jpg`;

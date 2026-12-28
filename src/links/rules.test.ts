@@ -3,6 +3,7 @@ import {
 	aliasProblem,
 	newAlias,
 	readInput,
+	withTag,
 	safeDestination,
 	urlProblem,
 	withQuery,
@@ -75,6 +76,19 @@ describe("new links", () => {
 	});
 });
 
+describe("withTag", () => {
+	test("changes only the tag, and leaves an odd query as it is", () => {
+		const url = "https://a.com/p?file=a/b:c&flag&x=1,2&q=a%20b#top";
+		const tagged =
+			"https://a.com/p?file=a/b:c&flag&x=1,2&q=a%20b&utm_source=my%20app#top";
+		expect(withTag(url, "utm_source", "my app")).toBe(tagged);
+		expect(withTag(tagged, "utm_source", "")).toBe(url);
+		expect(withTag("https://a.com/", "utm_medium", "x")).toBe(
+			"https://a.com/?utm_medium=x",
+		);
+	});
+});
+
 describe("readInput", () => {
 	test("tells links, names, numbers and words apart", () => {
 		expect(readInput("vscode.dev")).toEqual({
@@ -91,6 +105,11 @@ describe("readInput", () => {
 			kind: "phone",
 			url: "https://wa.me/919876543210",
 			number: "+919876543210",
+			guessed: true,
+		});
+		expect(readInput("+1 415 555 0123")).toMatchObject({
+			number: "+14155550123",
+			guessed: false,
 		});
 		expect(readInput("sign out")).toEqual({ kind: "words", text: "sign out" });
 		expect(readInput("javascript:alert(1)").kind).toBe("refused");

@@ -1,11 +1,13 @@
 import { ScriptOnce } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
-import { cn } from "@/ui/cn";
 import { snows } from "./look";
 import { useLook } from "./look-provider";
 
-/** The canvas keeps the way to stop its snow, for whoever finds it already falling. */
-type SnowCanvas = HTMLCanvasElement & { stopSnow?: () => void };
+/** The canvas keeps the ways to steer its snow, for whoever finds it already falling. */
+type SnowCanvas = HTMLCanvasElement & {
+	stopSnow?: () => void;
+	resumeSnow?: () => void;
+};
 
 /**
  * Makes it snow on `canvas`. The server also sends this function as text, to run before the app has loaded,
@@ -33,6 +35,23 @@ function fall(canvas: SnowCanvas) {
 		sway: Math.random() * 6,
 	});
 	const flakes: ReturnType<typeof newFlake>[] = [];
+	let frame = 0;
+	let last = 0;
+	const paint = () => {
+		pen.clearRect(0, 0, innerWidth, innerHeight);
+		for (const f of flakes) {
+			pen.globalAlpha = 0.3 + f.size / 5;
+			pen.beginPath();
+			pen.arc(
+				f.x * innerWidth + Math.sin(last / 1400 + f.sway) * 12,
+				f.y * innerHeight,
+				f.size,
+				0,
+				Math.PI * 2,
+			);
+			pen.fill();
+		}
+	};
 	const fit = () => {
 		canvas.width = innerWidth;
 		canvas.height = innerHeight;
@@ -42,10 +61,14 @@ function fall(canvas: SnowCanvas) {
 		while (flakes.length < count) {
 			flakes.push(newFlake());
 		}
+		// A new size empties the canvas, and nothing else paints while the snow is still.
+		paint();
 	};
-	let frame = 0;
-	let last = 0;
 	const draw = (now: number) => {
+		if (canvas.dataset.still) {
+			frame = 0;
+			return;
+		}
 		frame = requestAnimationFrame(draw);
 		if (now - last < frameMs) {
 			return;
@@ -53,40 +76,35 @@ function fall(canvas: SnowCanvas) {
 		// A tab that was hidden must not make the snow jump.
 		const passed = Math.min(0.05, (now - last) / 1000);
 		last = now;
-		pen.clearRect(0, 0, innerWidth, innerHeight);
 		for (const f of flakes) {
 			f.y += (f.fall * passed) / innerHeight;
 			if (f.y > 1.01) {
 				f.y = -0.01;
 				f.x = Math.random();
 			}
-			pen.globalAlpha = 0.3 + f.size / 5;
-			pen.beginPath();
-			pen.arc(
-				f.x * innerWidth + Math.sin(now / 1400 + f.sway) * 12,
-				f.y * innerHeight,
-				f.size,
-				0,
-				Math.PI * 2,
-			);
-			pen.fill();
 		}
+		paint();
 	};
 	fit();
 	addEventListener("resize", fit);
 	frame = requestAnimationFrame(draw);
+	canvas.resumeSnow = () => {
+		frame ||= requestAnimationFrame(draw);
+	};
 	canvas.stopSnow = () => {
 		cancelAnimationFrame(frame);
 		removeEventListener("resize", fit);
 		canvas.stopSnow = undefined;
+		canvas.resumeSnow = undefined;
 	};
 }
 
 /** Falls between the wallpaper and what stands in front of it. */
-export const Snow = (props: { className?: string }) =>
-	snows(useLook().look) ? <Falling {...props} /> : null;
+export const Snow = ({ still }: { still?: boolean }) =>
+	snows(useLook().look) ? <Falling still={still} /> : null;
 
-function Falling({ className }: { className?: string }) {
+/** `still` stops the flakes where they are: each of their steps makes the browser blur all glass over them again. */
+function Falling({ still }: { still?: boolean }) {
 	const canvas = useRef<SnowCanvas>(null);
 	useEffect(() => {
 		const el = canvas.current;
@@ -95,17 +113,20 @@ function Falling({ className }: { className?: string }) {
 		}
 		return () => el?.stopSnow?.();
 	}, []);
+	useEffect(() => {
+		if (!still) {
+			canvas.current?.resumeSnow?.();
+		}
+	}, [still]);
 	return (
 		<>
 			<canvas
 				ref={canvas}
 				aria-hidden="true"
+				data-still={still || undefined}
 				// The script has given it a size by the time React looks.
 				suppressHydrationWarning
-				className={cn(
-					"pointer-events-none fixed inset-0 size-full text-(--snow)",
-					className,
-				)}
+				className="pointer-events-none fixed inset-0 size-full text-(--snow)"
 			/>
 			<ScriptOnce>
 				{`(${String(fall)})(document.currentScript.previousElementSibling)`}

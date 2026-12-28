@@ -59,7 +59,7 @@ export const About = () => (
 					Read the release notes
 				</Link>
 			</Fact>
-			<Fact name="Something is wrong">
+			<Fact name="Found a problem?">
 				<a
 					href={`${REPO}/issues`}
 					target="_blank"
@@ -69,8 +69,10 @@ export const About = () => (
 					Tell me on GitHub
 				</a>
 			</Fact>
-			<Fact name="Kept when a link is opened">The time, not who opened it</Fact>
-			<Fact name="Kept when you sign in">Your name, email and photo</Fact>
+			<Fact name="Saved when a link is opened">
+				The time, not who opened it
+			</Fact>
+			<Fact name="Saved when you sign in">Your name, email and photo</Fact>
 		</dl>
 	</>
 );
@@ -94,6 +96,7 @@ export const Footer = ({
 	<footer
 		className={cn(
 			"glass-menu glass-edge relative flex h-11 items-center gap-1 rounded-full px-1.5 text-[13px] font-medium",
+			tabs && "max-phone:h-[58px] max-phone:flex-1 max-phone:px-[5px]",
 			className,
 		)}
 	>
@@ -102,13 +105,14 @@ export const Footer = ({
 				at={["home", "notes", "about"].indexOf(tabs.open)}
 				role="navigation"
 				aria-label="Teensy"
+				className="max-phone:flex-1"
 			>
 				<button
 					type="button"
 					data-drop-item
 					aria-current={tabs.open === "home" ? "page" : undefined}
 					onClick={tabs.onHome}
-					className={TAB}
+					className={DOCKED}
 				>
 					<Wordmark className="h-[17px]" />
 				</button>
@@ -117,7 +121,7 @@ export const Footer = ({
 					data-drop-item
 					aria-current={tabs.open === "notes" ? "page" : undefined}
 					onClick={tabs.onNotes}
-					className={TAB}
+					className={DOCKED}
 				>
 					New in {LATEST}
 				</Link>
@@ -126,7 +130,7 @@ export const Footer = ({
 					data-drop-item
 					aria-current={tabs.open === "about" ? "page" : undefined}
 					onClick={tabs.onAbout}
-					className={TAB}
+					className={DOCKED}
 				>
 					About
 				</button>
@@ -141,7 +145,7 @@ export const Footer = ({
 				</Link>
 			</>
 		)}
-		<span className="mx-1 h-4 w-px bg-line" />
+		<span className={cn("mx-1 h-4 w-px bg-line", tabs && "max-phone:hidden")} />
 		{PLACES.map(({ name, href, path }) => (
 			<a
 				key={name}
@@ -150,7 +154,10 @@ export const Footer = ({
 				rel="noopener noreferrer"
 				aria-label={name}
 				title={name}
-				className="grid h-8 w-8 place-items-center rounded-full text-dim hover:bg-on hover:text-pop-ink max-phone:h-11"
+				className={cn(
+					"grid h-8 w-8 place-items-center rounded-full text-dim hover:bg-on hover:text-pop-ink max-phone:h-11",
+					tabs && "max-phone:hidden",
+				)}
 			>
 				<Icon path={path} />
 			</a>
@@ -158,3 +165,7 @@ export const Footer = ({
 	</footer>
 );
 const TAB = "flex h-8 items-center rounded-full px-3.5 max-phone:h-11";
+const DOCKED = cn(
+	TAB,
+	"max-phone:h-12 max-phone:flex-1 max-phone:justify-center max-phone:px-1",
+);

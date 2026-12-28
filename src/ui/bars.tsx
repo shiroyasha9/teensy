@@ -26,7 +26,7 @@ export function Bars({ days, timeZone }: { days: number[]; timeZone: string }) {
 						// oxlint-disable-next-line react/no-array-index-key -- a bar is its day
 						key={i}
 						data-at={i === at}
-						data-today={i === last}
+						data-today={i === last && opens > 0}
 						data-empty={opens === 0}
 						onPointerEnter={() => setAt(i)}
 						className="group flex items-end px-[1.5px]"

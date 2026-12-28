@@ -48,6 +48,7 @@ function subscribe(tell: () => void) {
 	return () => listeners.delete(tell);
 }
 
+/** Stands in the window, so that the messages keep clear of the tabs under it. */
 export function Toaster() {
 	const all = useSyncExternalStore(
 		subscribe,
@@ -57,18 +58,18 @@ export function Toaster() {
 	return (
 		<div
 			role="status"
-			className="pointer-events-none fixed bottom-[88px] left-1/2 z-50 grid w-[min(420px,calc(100vw-32px))] -translate-x-1/2 gap-2 max-phone:bottom-[calc(80px+env(safe-area-inset-bottom))]"
+			className="pointer-events-none absolute bottom-[18px] left-1/2 z-50 grid w-[min(400px,calc(100%-32px))] -translate-x-1/2 gap-2 max-narrow:bottom-[76px] max-phone:top-[calc(8px+env(safe-area-inset-top))] max-phone:bottom-auto"
 		>
 			{all.map(({ id, text, action }) => (
 				<div
 					key={id}
-					className="pointer-events-auto mx-auto flex w-fit translate-y-0 items-center gap-4 rounded-[14px] bg-ink px-4 py-3 text-[15px] leading-snug wrap-anywhere text-on-ink opacity-100 transition-[opacity,transform] duration-300 ease-out starting:translate-y-full starting:opacity-0"
+					className="glass-menu glass-edge pointer-events-auto relative mx-auto flex min-h-[46px] w-fit translate-y-0 items-center gap-4 rounded-[23px] px-[18px] py-2.5 text-[15px] leading-snug font-medium wrap-anywhere opacity-100 transition-[opacity,transform] duration-300 ease-out starting:translate-y-full starting:opacity-0 max-phone:starting:-translate-y-full"
 				>
 					{text}
 					{action && (
 						<button
 							type="button"
-							className="-mx-1 -my-1.5 px-1 py-1.5 font-semibold underline underline-offset-3 max-phone:min-h-11"
+							className="-mx-1 -my-1.5 px-1 py-1.5 font-semibold text-pop-ink max-phone:min-h-11"
 							onClick={() => {
 								close(id);
 								action.run();

@@ -72,7 +72,7 @@ function options(kind: Kind, frost: Frost) {
 	};
 }
 
-function useGlass(ref: RefObject<HTMLElement | null>, kind: Kind) {
+function useGlass(ref: RefObject<HTMLElement | null>, kind: Kind, off = false) {
 	const { frost } = useLook().look;
 	const glass = useRef<LiquidGlass>(null);
 	const start = useEffectEvent(() => {
@@ -84,6 +84,9 @@ function useGlass(ref: RefObject<HTMLElement | null>, kind: Kind) {
 		return followWallpaper(glass.current);
 	});
 	useEffect(() => {
+		if (off) {
+			return undefined;
+		}
 		let gone = false;
 		let leave: (() => void) | undefined;
 		void pictureReady.then(() => {
@@ -97,15 +100,22 @@ function useGlass(ref: RefObject<HTMLElement | null>, kind: Kind) {
 			glass.current?.destroy();
 			glass.current = null;
 		};
-	}, []);
+	}, [off]);
 	useEffect(() => {
 		glass.current?.update(options(kind, frost));
 	}, [kind, frost]);
 }
 
-export function Glass({ kind }: { kind: "window" | "pane" }) {
+export function Glass({
+	kind,
+	off,
+}: {
+	kind: "window" | "pane";
+	/** Leaves only the plain layer, for the styles to do with as they like. */
+	off?: boolean;
+}) {
 	const box = useRef<HTMLDivElement>(null);
-	useGlass(box, kind);
+	useGlass(box, kind, off);
 	return (
 		<div
 			ref={box}

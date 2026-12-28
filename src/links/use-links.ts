@@ -57,6 +57,18 @@ export function useLinks() {
 
 	const send = (drafts: NewLink[]) =>
 		create({ data: { links: drafts, signedIn: !!user } }).catch(() => null);
+	/** `copied` may take as long as the browser asks for permission. */
+	const sendAndCopy = async (drafts: NewLink[]) => {
+		const sent = send(drafts);
+		const copied = copyText(
+			sent.then((result) =>
+				result?.ok
+					? result.value.map((l) => address(l.alias)).join("\n")
+					: Promise.reject(),
+			),
+		);
+		return { result: await sent, copied };
+	};
 	const setLinks = (change: (links: Link[]) => Link[]) => {
 		if (user) {
 			client.setQueryData(homeQuery.queryKey, (old) =>
@@ -126,13 +138,7 @@ export function useLinks() {
 			await navigator.share({ url: address(alias) }).catch(() => null);
 		},
 		async create(draft: NewLink & { alias: string }) {
-			const made = send([draft]);
-			const copied = copyText(
-				made.then((result) =>
-					result?.ok ? address(draft.alias) : Promise.reject(),
-				),
-			);
-			const result = await made;
+			const { result, copied } = await sendAndCopy([draft]);
 			if (!result?.ok) {
 				return result ?? { ok: false as const, message: FAILED };
 			}
@@ -145,16 +151,19 @@ export function useLinks() {
 			);
 			return { ok: true as const, link };
 		},
+		/** Gives back the first of them. */
 		async createMany(urls: string[]) {
-			const result = await send(urls.map((url) => ({ url })));
+			const { result, copied } = await sendAndCopy(
+				urls.map((url) => ({ url })),
+			);
 			if (!result?.ok) {
 				toast(result?.message ?? FAILED);
-				return false;
+				return null;
 			}
 			const made = new Set(result.value.map((l) => l.id));
 			setLinks((all) => [...result.value, ...all]);
 			toast(
-				`Created ${plural(made.size, "link")}`,
+				`${(await copied) ? "Created and copied" : "Created"} ${plural(made.size, "link")}`,
 				user
 					? () => {
 							setLinks((all) => all.filter((l) => !made.has(l.id)));
@@ -162,7 +171,7 @@ export function useLinks() {
 						}
 					: undefined,
 			);
-			return true;
+			return result.value[0] ?? null;
 		},
 		async update(link: Link, change: Omit<LinkChange, "id">) {
 			const result = await update({ data: { id: link.id, ...change } }).catch(

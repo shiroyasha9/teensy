@@ -5,6 +5,8 @@ export const DAY = 24 * HOUR;
 const MAX_ALIAS = 64;
 const MAX_URL = 2000;
 export const MAX_AT_ONCE = 50;
+/** Ten years. */
+export const MAX_HOURS = 87_600;
 
 const RESERVED = new Set([
 	// Real paths.
@@ -13,11 +15,15 @@ const RESERVED = new Set([
 	"api",
 	"assets",
 	"blogs",
+	"sitemap.xml",
 	"walls",
 
 	// The app links to these two short links.
 	"ps",
 	"vscode",
+
+	// The example on the first screen.
+	"goa-trip",
 
 	// Kept back by the old app.
 	"anuj",
@@ -112,6 +118,25 @@ export function withQuery(url: string, query: string) {
 	return [`${address}${joiner}${extra}`, ...fragment].join("#");
 }
 
+export const TAGS = ["utm_source", "utm_medium", "utm_campaign"] as const;
+type Tag = (typeof TAGS)[number];
+
+/** Sets one campaign tag of a web address, or removes it when `value` is empty. The rest stays as it was typed. */
+export function withTag(url: string, tag: Tag, value: string) {
+	const [address = "", ...fragment] = url.split("#");
+	const [page, ...query] = address.split("?");
+	const parts = query
+		.join("?")
+		.split("&")
+		.filter((part) => part && part.split("=")[0] !== tag);
+	if (value) {
+		parts.push(`${tag}=${encodeURIComponent(value)}`);
+	}
+	return [[page, parts.join("&")].filter(Boolean).join("?"), ...fragment].join(
+		"#",
+	);
+}
+
 function asUrl(text: string) {
 	if (
 		/^(https?:\/\/[^\s.]+(\.|:\d)\S+|mailto:\S+@\S+|tel:\+?\d+)$/i.test(text)
@@ -127,7 +152,8 @@ export type Typed =
 	| { kind: "empty" }
 	| { kind: "words"; text: string }
 	| { kind: "url"; url: string; alias?: string }
-	| { kind: "phone"; url: string; number: string }
+	/** `guessed` is true when the country code was not typed. */
+	| { kind: "phone"; url: string; number: string; guessed: boolean }
 	| { kind: "many"; urls: string[] }
 	| { kind: "refused"; why: string };
 
@@ -168,12 +194,13 @@ export function readInput(raw: string): Typed {
 		digits.length <= 15
 	) {
 		// Ten digits without a country code is an Indian mobile number.
-		const full =
-			digits.length === 10 && !text.startsWith("+") ? `91${digits}` : digits;
+		const guessed = digits.length === 10 && !text.startsWith("+");
+		const full = guessed ? `91${digits}` : digits;
 		return {
 			kind: "phone",
 			url: `https://wa.me/${full}`,
 			number: `+${full}`,
+			guessed,
 		};
 	}
 	return { kind: "words", text };

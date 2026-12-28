@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as WindowRouteImport } from './routes/_window'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WindowIndexRouteImport } from './routes/_window.index'
+import { Route as BlogsRssDotxmlRouteImport } from './routes/blogs.rss[.]xml'
 import { Route as WindowBlogsIndexRouteImport } from './routes/_window.blogs.index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as WindowBlogsReleasesVersionRouteImport } from './routes/_window.blogs.releases.$version'
@@ -25,10 +27,20 @@ const WindowRoute = WindowRouteImport.update({
   id: '/_window',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WindowIndexRoute = WindowIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => WindowRoute,
+} as any)
+const BlogsRssDotxmlRoute = BlogsRssDotxmlRouteImport.update({
+  id: '/blogs/rss.xml',
+  path: '/blogs/rss.xml',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const WindowBlogsIndexRoute = WindowBlogsIndexRouteImport.update({
   id: '/blogs/',
@@ -50,12 +62,16 @@ const WindowBlogsReleasesVersionRoute =
 export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/': typeof WindowIndexRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/blogs/rss.xml': typeof BlogsRssDotxmlRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/blogs/': typeof WindowBlogsIndexRoute
   '/blogs/releases/$version': typeof WindowBlogsReleasesVersionRoute
 }
 export interface FileRoutesByTo {
   '/$': typeof SplatRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/blogs/rss.xml': typeof BlogsRssDotxmlRoute
   '/': typeof WindowIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/blogs': typeof WindowBlogsIndexRoute
@@ -65,6 +81,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/$': typeof SplatRoute
   '/_window': typeof WindowRouteWithChildren
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/blogs/rss.xml': typeof BlogsRssDotxmlRoute
   '/_window/': typeof WindowIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_window/blogs/': typeof WindowBlogsIndexRoute
@@ -72,13 +90,29 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/$' | '/' | '/api/auth/$' | '/blogs/' | '/blogs/releases/$version'
+  fullPaths:
+    | '/$'
+    | '/'
+    | '/sitemap.xml'
+    | '/blogs/rss.xml'
+    | '/api/auth/$'
+    | '/blogs/'
+    | '/blogs/releases/$version'
   fileRoutesByTo: FileRoutesByTo
-  to: '/$' | '/' | '/api/auth/$' | '/blogs' | '/blogs/releases/$version'
+  to:
+    | '/$'
+    | '/sitemap.xml'
+    | '/blogs/rss.xml'
+    | '/'
+    | '/api/auth/$'
+    | '/blogs'
+    | '/blogs/releases/$version'
   id:
     | '__root__'
     | '/$'
     | '/_window'
+    | '/sitemap.xml'
+    | '/blogs/rss.xml'
     | '/_window/'
     | '/api/auth/$'
     | '/_window/blogs/'
@@ -88,6 +122,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute
   WindowRoute: typeof WindowRouteWithChildren
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  BlogsRssDotxmlRoute: typeof BlogsRssDotxmlRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -107,12 +143,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WindowRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_window/': {
       id: '/_window/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof WindowIndexRouteImport
       parentRoute: typeof WindowRoute
+    }
+    '/blogs/rss.xml': {
+      id: '/blogs/rss.xml'
+      path: '/blogs/rss.xml'
+      fullPath: '/blogs/rss.xml'
+      preLoaderRoute: typeof BlogsRssDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_window/blogs/': {
       id: '/_window/blogs/'
@@ -156,6 +206,8 @@ const WindowRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   WindowRoute: WindowRouteWithChildren,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  BlogsRssDotxmlRoute: BlogsRssDotxmlRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

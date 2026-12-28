@@ -14,6 +14,10 @@ export const site = (url: string) =>
 export const pathOf = (alias: string) =>
 	`/${alias.split("/").map(encodeURIComponent).join("/")}`;
 
+/** Opens the form for a new link with this name. In quotes, or the router reads a name like 1e5 as a number. */
+export const claimPath = (alias: string) =>
+	`/?new=${encodeURIComponent(JSON.stringify(alias))}`;
+
 export const chatName = (number: string) => `WhatsApp chat with ${number}`;
 
 export const count = (n: number) => n.toLocaleString("en");
@@ -30,12 +34,25 @@ export function expiryText({ expiresAt }: Link) {
 		return "Never";
 	}
 	const left = expiresAt - Date.now();
-	if (left <= 0) {
-		return "Expired";
-	}
-	return left < DAY
-		? `In ${plural(Math.ceil(left / HOUR), "hour")}`
-		: `In ${plural(Math.ceil(left / DAY), "day")}`;
+	return left <= 0 ? "Expired" : `In ${span(left)}`;
+}
+
+/** The same for a row, where nothing says what it is about. */
+export function leftText({ expiresAt }: Link) {
+	const left = (expiresAt ?? 0) - Date.now();
+	return left <= 0 ? "Expired" : `${span(left)} left`;
+}
+
+/** "3 days", or "5 hours" when it is less than a day. */
+const span = (ms: number) =>
+	ms < DAY
+		? plural(Math.ceil(ms / HOUR), "hour")
+		: plural(Math.ceil(ms / DAY), "day");
+
+/** How long ago it stopped working, or "" while it works. */
+export function expiredAgo({ expiresAt }: Link) {
+	const past = Date.now() - (expiresAt ?? Number.POSITIVE_INFINITY);
+	return past >= 0 ? `${span(past)} ago` : "";
 }
 
 /** Red when it has stopped working, amber in its last week. */
@@ -48,13 +65,19 @@ export function expiryColor({ expiresAt }: Link) {
 	return left < 7 * DAY ? "text-warn" : "";
 }
 
-export function lastOpened({ days, total }: Link) {
+export function lastOpened({ days }: Link) {
 	const ago = days.length - 1 - days.findLastIndex((n) => n > 0);
 	if (ago === days.length) {
-		return total ? "Over a month ago" : "Not yet";
+		return "Over a month ago";
 	}
 	return ["Today", "Yesterday"][ago] ?? `${ago} days ago`;
 }
+
+/** A new link says "Just now" for its first ten minutes. */
+export const createdText = ({ createdAt }: Link, timeZone: string) =>
+	Date.now() - createdAt < HOUR / 6
+		? "Just now"
+		: dateText(createdAt, timeZone);
 
 export const dateText = (time: number, timeZone: string) =>
 	new Date(time).toLocaleDateString("en-IN", {

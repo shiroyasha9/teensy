@@ -70,6 +70,7 @@
 	--color-pop-ink: var(--pop-ink);
 	--color-sun: var(--sun);
 	--color-tint: var(--tint);
+	--color-on-wall: var(--on-wall);
 }
 
 :root {
@@ -87,7 +88,7 @@
 	--pop: #6d28f5;
 	--pop-top: #8145f7;
 	--pop-ink: #6420ea;
-	--sun: #b87200;
+	--sun: #f2a900;
 	--warn: #874600;
 	--tint-mix: 0%;
 	--glow: 16%;
@@ -118,7 +119,11 @@
 	--tile-to: 94%;
 	--tile-plain: linear-gradient(170deg, #1b161cb8, #1b161cd6);
 	--tile-ring: var(--ink);
+	/* Text on the bare wallpaper. It follows the wallpaper, not the theme. */
+	--on-wall: #fff;
 	--drop-shadow: 0 0 0 0.5px #0000002e, 0 5px 14px -5px #00000066;
+	/* On a phone, where the space under the search field starts. */
+	--under-search: calc(132px + env(safe-area-inset-top));
 }
 
 [data-theme="dark"] {
@@ -163,6 +168,7 @@
 	--behind: url("data:image/webp;base64,UklGRsoAAABXRUJQVlA4IL4AAACQBwCdASowAB4APpk+mUgloyKhMBVdULATCWQAtvdVcUQE3/3n2JO2PWcPcYm8+/2EzP7xU/BCYeJqZqwxg86zuUEDcoAA/FGkw0QlZUQf/5JO5WrTeQjt/+Aw0bQDxpjOrcXMypSRZecOLiMHKYSvkD7h5hhTn+EG1AcYdMyAf80hgYxTg3Vd5K6v1AfyCTC34OrlGNy+C1T8l6Wm1FzExubQkw53C0AY4uBCDg2MZRIu1CkuDokRJgQKRQAA");
 }
 [data-wallpaper="mist"] {
+	--on-wall: #2b1a16;
 	--behind: url("data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAABwBQCdASowAB4APpE+mUglo6KhNVQMALASCWUAtDQLN0UMiWG9vOBIgVfhw77TtPxgU4WAAP6vbhtKDJYngcYTSTo4ElaszKNLNoTcky5SvIkRvXKF/WvMUF+2TSMedOwsmUbPIp4xbhCnK4pxlhbBaOCfJ679z8q89JxfAAA=");
 }
 
@@ -187,6 +193,7 @@
 	--glow: 12%;
 	--window-veil: 0.76;
 	--pane-veil: 0.7;
+	--tile-plain: linear-gradient(170deg, #1b161c8c, #1b161cb0);
 }
 [data-theme="dark"][data-wallpaper="ember"]:not([data-frost="frosted"]) {
 	--window-veil: 0.64;
@@ -208,14 +215,17 @@
 
 @layer base {
 	html {
-		background: #0c0a10;
+		background: var(--wall);
 		-webkit-text-size-adjust: 100%;
+		overscroll-behavior: none;
 	}
 	body {
-		@apply overflow-x-clip bg-[#0c0a10] font-sans text-sm/[1.45] text-ink antialiased;
+		@apply overflow-x-clip font-sans text-sm/[1.45] text-ink antialiased;
 	}
 	button {
-		@apply cursor-pointer touch-manipulation disabled:cursor-default;
+		@apply cursor-pointer touch-manipulation select-none disabled:cursor-default;
+	}
+	:is(button, a) {
 		-webkit-tap-highlight-color: transparent;
 	}
 	input {
@@ -410,6 +420,91 @@
 			#000 calc(100% - 96px),
 			#0000 calc(100% - 22px)
 		);
+	}
+	/*
+	 * On a phone the wallpaper stays bare, and each piece of glass on it blurs what is behind it by itself.
+	 * So nothing around these pieces may have a mask, a filter or an opacity.
+	 */
+	@media (width < theme(--breakpoint-phone)) {
+		.phone-glass {
+			position: relative;
+			background: rgb(var(--veil) / var(--window-veil));
+			backdrop-filter: blur(26px) saturate(1.6);
+			box-shadow: 0 10px 30px -12px #00000073;
+			&::after {
+				@apply glass-rim;
+			}
+		}
+		[data-shown] {
+			> .glass-surface {
+				display: none;
+			}
+			.fade-list {
+				mask: none;
+			}
+		}
+		/* Rows go soft under the search field instead of being cut off. */
+		.scroll-edge {
+			position: absolute;
+			inset: 0 0 auto;
+			z-index: 5;
+			height: calc(150px + env(safe-area-inset-top));
+			pointer-events: none;
+			background: color-mix(in srgb, var(--wall) 45%, #0000);
+			backdrop-filter: blur(16px);
+			mask: linear-gradient(#000 60%, #0000);
+		}
+		.phone-sheet {
+			position: absolute;
+			inset: auto 8px max(8px, calc(env(safe-area-inset-bottom) - 14px));
+			z-index: 30;
+			display: flex;
+			flex-direction: column;
+			max-height: calc(100% - 64px - env(safe-area-inset-top));
+			border-radius: 34px;
+			box-shadow: 0 24px 60px -10px #000000a6;
+			> .glass-surface {
+				background:
+					linear-gradient(
+						rgb(var(--veil) / var(--pane-veil)),
+						rgb(var(--veil) / var(--pane-veil))
+					),
+					rgb(var(--veil) / var(--window-veil));
+				backdrop-filter: blur(40px) saturate(1.7);
+				&::before,
+				&::after {
+					display: none;
+				}
+			}
+			[data-shown="list"] & {
+				visibility: hidden;
+			}
+			/* The text of a release note arrives after its sheet. */
+			&[data-tall="true"] {
+				height: 100%;
+			}
+			/* Said in place, so that the field and what was typed stay in view. */
+			[data-shown="note"] & {
+				inset: var(--under-search) 12px auto;
+				z-index: 6;
+				border-radius: 28px;
+			}
+			/* The keyboard would cover the lower half. */
+			[data-shown="sheet"] &:has(form) {
+				inset: calc(8px + env(safe-area-inset-top)) 8px auto;
+			}
+		}
+		.phone-dock {
+			position: absolute;
+			inset: auto 12px calc(12px + env(safe-area-inset-bottom));
+			z-index: 10;
+			display: flex;
+			gap: 10px;
+			transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
+			&[data-away="true"] {
+				transform: translateY(160%);
+			}
+		}
 	}
 	.pop {
 		color: #fff;
