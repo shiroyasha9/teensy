@@ -1,30 +1,43 @@
 # Teensy
 
-URL shortener at teensy.tech. A push to `master` deploys to production through Vercel.
+URL shortener at teensy.tech, built with TanStack Start, Drizzle, Better Auth and Tailwind 4. A push to `master` deploys to production through Vercel, and a push to any other branch makes a preview.
 
-A rebuild on TanStack Start is planned, with every library upgraded. Until it starts, keep changes to this Next.js app small, and ask before you upgrade a library here.
+## Run it
+
+1. `bun install`
+2. `bun run db:dev` starts a throwaway Postgres in `.data` with sample links. Keep it running.
+3. `bun run dev`, then open http://localhost:3000.
+
+No `.env` is needed. Without Google keys, "Continue with Google" signs in as the sample person. The locked sample links open with the password `teensy`.
 
 ## Check your work
 
-There are no tests. Run both of these:
+`bun run validate` lints and formats (Oxlint, Oxfmt), type checks (tsrs, a Rust port of TypeScript 7) and tests. Then run `bun run build`: some errors show up only there.
 
-- `bun run check:fix` formats and lints.
-- `bun run typecheck` is the only type check. `next build` passes with type errors (`ignoreBuildErrors`).
+The tests in `src/links/` run the real SQL and the files in `drizzle/` on an in-memory Postgres. Add a case there when you change how links open, save or delete.
 
-In a fresh checkout, run `bun install` first. Without `node_modules`, the git hooks print a warning and let the commit through.
+## Where things are
+
+- `src/server.ts` answers short links before React loads. Keep its imports small: they decide how fast a cold redirect is.
+- `src/routes/$.tsx` handles every other address: the password, expired and not found pages, and addresses of the old app.
+- `src/links/` holds the rules, queries and server functions for links. `src/window/` is the interface. `src/look/` is the theme, wallpaper and glass.
 
 ## Database
 
-`DATABASE_URL` in `.env` is the live production database. The dev server writes to it: creating, editing or deleting a link, or opening an expired one, changes real rows.
-
 - To change the schema, edit `src/server/db/schema.ts` and run `bun run db:generate`. It writes SQL to `drizzle/` and does not connect.
-- `db:migrate`, `db:studio` and `drizzle-kit push` connect to the live database. Show the owner the command and wait for a go.
+- `db:migrate` and `db:studio` use `DATABASE_URL`. Before you run one against the live database, show the owner the command and wait for a go.
+- Outside production the app refuses a database that is not on this computer. Do not work around that.
 - The live database has five early migrations that are not in `drizzle/`. Test any change to the migration history on a copy first.
+- The live URL is a transaction pooler: no prepared statements and no session settings.
 
 ## Traps
 
-- Short links resolve in `src/proxy.ts`, before any page renders. Add each new top-level route to its `matcher` and to `NOT_ALLOWED_SLUGS` in `src/constants/index.ts`, or a link with the same name hides the page. The matcher compares prefixes: `api` also stops the link `/apikeys` from working.
-- Aliases are case-sensitive. Existing links differ only by capital letters, so never lowercase one.
-- `protectedProcedure` checks only that the user is signed in. Call `enforceUserIsAuthorized` in every procedure that reads or changes one link.
-- React Compiler is on, so write components without `useMemo`, `useCallback` or `memo`.
-- `src/sw.ts` is unused: Serwist is commented out in `next.config.ts`.
+- Aliases are case-sensitive, and some old ones break today's rules (`aliasProblem` in `rules.ts`). Both must keep working, so never lowercase or reject an existing alias.
+- Real paths win over aliases. Add each new top-level route or public folder to `RESERVED` in `rules.ts`, or a link with that name stops working.
+- Only `safeDestination` decides where a visitor is sent. Never redirect to a stored address without it.
+- Never send a password, its hash or the destination of a locked link to the browser of anyone but its owner.
+- Every query that changes a link must filter on its owner.
+- A deleted link keeps its row (`deletedAt`), so filter on it in every query.
+- `GlobalVisits`, `ExpiredTeensy` and `Teensy.password` belong to the old app. They stay until the owner drops them. Lock a link only through `lockWith`: it fills `password` with noise, because the old app opens any link where that column is empty.
+- React Compiler is on, so write components without `useMemo`, `useCallback` or `memo`. It silently skips a component that breaks its rules. The `react/refs` and `react/immutability` lint errors are how you find out, so fix those instead of disabling them.
+- Glass inside glass only works when the outer one is a sibling layer (`<Glass />`), not a parent with a filter.

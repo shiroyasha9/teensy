@@ -28,4 +28,13 @@ Link to the orignal repo: [@anujjoshi63/smallurl](https://github.com/anujjoshi63
 
 try it out: [teensy.tech/wa/](https://teensy.tech/wa)
 
----
+## Run it on your computer
+
+You need [Bun](https://bun.sh). You do not need an `.env` file.
+
+1. Install: `bun install`
+2. Start a local database with sample links, and keep it running: `bun run db:dev`
+3. In a second terminal, start the app: `bun run dev`
+4. Open http://localhost:3000
+
+"Continue with Google" signs you in as a sample person. To use real Google sign-in, copy `.env.example` to `.env` and fill it in.
