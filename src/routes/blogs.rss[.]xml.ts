@@ -1,16 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { releases } from "@/blog/releases";
+import { releasePath, releases } from "@/blog/releases";
 import { SITE } from "./-page-head";
 
 const escape = (text: string) =>
 	text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
-const items = releases.map(({ version, subtitle, date }) => {
-	const url = `${SITE}/blogs/releases/${version}`;
+const items = releases.map(({ version, subtitle, description, date }) => {
+	const url = `${SITE}${releasePath(version)}`;
 	return `<item>
 <title>Teensy ${version}: ${escape(subtitle)}</title>
 <link>${url}</link>
 <guid>${url}</guid>
+<description>${escape(description)}</description>
 <pubDate>${new Date(date).toUTCString()}</pubDate>
 </item>`;
 });

@@ -24,7 +24,7 @@ The tests in `src/links/` run the real SQL and the files in `drizzle/` on an in-
 - `src/routes/_window.tsx` keeps one window open at `/` and at the release notes, so moving between them loses nothing.
 - On a phone the same markup becomes loose pieces of glass on the bare wallpaper, and the right pane a sheet that follows the finger (`src/window/sheet.ts`). The server does not know the screen, so the first paint must come from `max-phone:` classes and the phone block in `styles.css`, not from `usePhone`.
 - `pageHead` in `src/routes/-page-head.ts` gives each page its title, description and share data.
-- `src/blog/` holds the release notes at `/blogs`. For a new release, add it on top of the list in `releases.ts` and its text as `releases/<version>.mdx`. The app then tells people who used an earlier version about it, once.
+- `src/blog/` holds the release notes at `/blogs`. For a new release, add it on top of the list in `releases.ts` and its text as `releases/<version>.mdx`, with its drawings in `<version>.tsx`, their styles in `blog.css` and its pictures in `shots/`. The app then tells people who used an earlier version about it, once.
 
 ## Database
 
