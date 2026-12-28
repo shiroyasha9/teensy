@@ -1,6 +1,7 @@
-import { Bookmark, ChartNoAxesColumn, Pencil } from "lucide-react";
+import { Bookmark, ChartNoAxesColumn, Globe, ImagePlus } from "lucide-react";
 import { siGoogle } from "simple-icons";
 import { Button } from "@/ui/button";
+import { cn } from "@/ui/cn";
 import { Favicon } from "@/ui/favicon";
 import { Hand } from "@/ui/hand";
 import { Mark } from "@/ui/mark";
@@ -10,10 +11,11 @@ import { Title } from "./title";
 const LONG =
 	"https://www.google.com/maps/dir/Bengaluru/Goa/@14.02,74.9,8z/data=!4m2!4m1!3e0";
 const PERKS = [
-	["violet", Bookmark, "Keep your links"],
+	["violet", Bookmark, "Keep and change your links"],
 	["blue", ChartNoAxesColumn, "Count the opens"],
-	["amber", Pencil, "Change them later"],
+	["pink", ImagePlus, "Choose the preview in chats"],
 ] as const;
+const DOMAINS = ["teal", Globe, "Use a domain of your own"] as const;
 
 export const GoogleMark = () => (
 	<Mark path={siGoogle.path} className="size-4" />
@@ -24,10 +26,12 @@ type Props = {
 	guest: boolean;
 	busy: boolean;
 	onSignIn: () => void;
+	/** People can add a domain of their own. */
+	domains: boolean;
 };
 
 /** Shows what Teensy does: a long link, and the short one the hand makes of it. */
-const Example = ({ guest, busy }: Omit<Props, "onSignIn">) => (
+const Example = ({ guest, busy }: Pick<Props, "guest" | "busy">) => (
 	<div className="grid grid-cols-1 gap-6">
 		<Title className="text-[34px] max-phone:text-[44px] max-phone:leading-[0.98]">
 			Long links, pinched short.
@@ -62,12 +66,18 @@ const Example = ({ guest, busy }: Omit<Props, "onSignIn">) => (
 	</div>
 );
 
-const Perks = ({ busy, onSignIn }: Omit<Props, "guest">) => (
+const Perks = ({ busy, onSignIn, domains }: Omit<Props, "guest">) => (
 	<div className="grid gap-4">
 		<p className="text-dim">With an account</p>
-		<ul className="grid grid-cols-3 gap-3">
-			{PERKS.map(([hue, icon, name]) => (
-				<li key={name} className="grid content-start gap-2 leading-snug">
+		<ul className={cn("grid gap-3", domains ? "grid-cols-2" : "grid-cols-3")}>
+			{(domains ? [...PERKS, DOMAINS] : PERKS).map(([hue, icon, name]) => (
+				<li
+					key={name}
+					className={cn(
+						"leading-snug",
+						domains ? "flex items-center gap-2.5" : "grid content-start gap-2",
+					)}
+				>
 					<Chip hue={hue} icon={icon} />
 					{name}
 				</li>
@@ -81,14 +91,14 @@ const Perks = ({ busy, onSignIn }: Omit<Props, "guest">) => (
 );
 
 /** What the details show before anything is selected. */
-export const Welcome = ({ guest, busy, onSignIn }: Props) => (
+export const Welcome = ({ guest, busy, ...perks }: Props) => (
 	<div className="flex min-h-full flex-col px-2.5">
 		<div className="my-auto">
 			<Example guest={guest} busy={busy} />
 		</div>
 		{guest && (
 			<div className="border-t border-line pt-5">
-				<Perks busy={busy} onSignIn={onSignIn} />
+				<Perks busy={busy} {...perks} />
 			</div>
 		)}
 	</div>
@@ -101,8 +111,8 @@ export const PhoneExample = ({ guest, busy }: Props) => (
 	</div>
 );
 
-export const PhonePerks = ({ busy, onSignIn }: Props) => (
+export const PhonePerks = (props: Props) => (
 	<section className="phone-glass mt-3 hidden rounded-[28px] p-5 max-phone:block">
-		<Perks busy={busy} onSignIn={onSignIn} />
+		<Perks {...props} />
 	</section>
 );

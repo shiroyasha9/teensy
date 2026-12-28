@@ -78,6 +78,13 @@
       "when": 1798443301064,
       "tag": "0010_glass_rebuild",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798490135883,
+      "tag": "0011_own_domains_and_cards",
+      "breakpoints": true
     }
   ]
 }

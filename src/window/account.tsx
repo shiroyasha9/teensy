@@ -4,6 +4,7 @@ import type { Links, User } from "@/links/use-links";
 import { Avatar } from "@/ui/avatar";
 import { Bars } from "@/ui/bars";
 import { Button } from "@/ui/button";
+import { Confirm } from "./confirm";
 import { Fact, Title } from "./title";
 
 export function Account({
@@ -18,7 +19,6 @@ export function Account({
 	onDelete: () => Promise<void>;
 }) {
 	const [asking, setAsking] = useState(false);
-	const [busy, setBusy] = useState(false);
 	const days = Array.from({ length: 30 }, (_, i) =>
 		links.reduce((n, l) => n + (l.days[i] ?? 0), 0),
 	);
@@ -40,26 +40,16 @@ export function Account({
 				<Fact name="Member since">{dateText(user.since, timeZone)}</Fact>
 			</dl>
 			{asking ? (
-				<div className="flex flex-wrap gap-2.5">
-					<p className="w-full">
-						This deletes your account and all {links.length} links. They stop
-						working at once, and this can’t be undone.
-					</p>
-					<Button
-						look="danger"
-						disabled={busy}
-						onClick={async () => {
-							setBusy(true);
-							await onDelete();
-							setBusy(false);
-						}}
-					>
-						{busy ? "Deleting…" : "Delete everything"}
-					</Button>
-					<Button look="quiet" onClick={() => setAsking(false)}>
-						Keep my account
-					</Button>
-				</div>
+				<Confirm
+					name="Delete everything"
+					doing="Deleting…"
+					onConfirm={onDelete}
+					keep="Keep my account"
+					onKeep={() => setAsking(false)}
+				>
+					This deletes your account and all {links.length} links. They stop
+					working at once, and this can’t be undone.
+				</Confirm>
 			) : (
 				<div className="flex gap-3.5">
 					<Button look="quiet" onClick={onSignOut}>

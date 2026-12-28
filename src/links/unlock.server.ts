@@ -1,5 +1,6 @@
 import { verifyPassword } from "better-auth/crypto";
 import { and, eq } from "drizzle-orm";
+import { atSite } from "@/domains/site.server";
 import type { Db } from "@/server/db";
 import { teensy } from "@/server/db/schema";
 import { clearTries, giveBack, takeTry } from "@/server/rate-limit";
@@ -19,6 +20,7 @@ export async function unlockLink(
 	db: Db,
 	input: {
 		slug: string;
+		site: string | null;
 		password: string;
 		visitor: string;
 		userAgent: string | null;
@@ -33,7 +35,7 @@ export async function unlockLink(
 			passwordHash: teensy.passwordHash,
 		})
 		.from(teensy)
-		.where(live(input.slug))
+		.where(and(live(input.slug), atSite(db, input.site)))
 		.limit(1);
 	const url = link && safeDestination(link.url);
 	if (!url || (link.expiresAt && link.expiresAt <= new Date())) {

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { releasePath, releases } from "@/blog/releases";
+import { LOOK_PATH } from "@/look/look";
 import { SITE } from "./-page-head";
 
 const entry = (path: string, changed: string) =>
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/sitemap.xml")({
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${[
 	entry("/", releases[0].date),
+	entry(LOOK_PATH, releases[0].date),
 	entry("/blogs", releases[0].date),
 	...releases.map((r) => entry(releasePath(r.version), r.date)),
 ].join("\n")}

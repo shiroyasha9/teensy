@@ -48,7 +48,7 @@ function Stopped({ link, links, onEdit }: Props) {
 		<div className="flex items-center justify-between gap-4 rounded-2xl bg-on py-3 pr-3 pl-4 max-phone:flex-col max-phone:items-start">
 			<p>
 				{expired
-					? `This link expired ${expired}. People who open it see a page that says so.`
+					? `This link expired ${expired}. People who open it ${link.fallback ? `go to ${pretty(link.fallback)}` : "see a page that says so"}.`
 					: "Teensy doesn’t open this link, because it is not a web, email or phone link."}
 			</p>
 			<Button
@@ -93,7 +93,7 @@ export function Detail({
 				<div className="min-w-0 flex-[1_1_min-content] max-phone:w-full max-phone:flex-none">
 					{fresh && <Squeeze url={link.url} />}
 					<Title
-						host={links.host}
+						host={link.domain ?? links.host}
 						className={cn(fresh && "origin-left animate-squeezed")}
 					>
 						{link.alias}
@@ -124,7 +124,7 @@ export function Detail({
 						<Button
 							look="quiet"
 							className="h-9 gap-2 px-3.5"
-							onClick={() => links.share(link.alias)}
+							onClick={() => links.share(link)}
 						>
 							<Share size={15} strokeWidth={2.2} />
 							Share
@@ -151,15 +151,23 @@ export function Detail({
 					<Fact name="Expires">
 						<span className={expiryColor(link)}>{expiryText(link)}</span>
 					</Fact>
+					{link.fallback && (
+						<Fact name={"Then\u00a0opens"}>
+							<span title={link.fallback} className="block truncate">
+								{pretty(link.fallback)}
+							</span>
+						</Fact>
+					)}
+					{link.card && <Fact name="Preview in chats">Your own</Fact>}
 				</dl>
 				<button
 					type="button"
 					aria-label="Download the QR code"
 					title="Download the QR code"
-					onClick={() => links.saveQr(link.alias)}
+					onClick={() => links.saveQr(link)}
 					className="group relative w-[116px] flex-none overflow-hidden rounded-xl max-narrow:hidden max-phone:block"
 				>
-					<Qr address={links.web(link.alias)} />
+					<Qr address={links.web(link)} />
 					<span className="absolute inset-0 grid place-items-center bg-black/55 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
 						<Download size={26} />
 					</span>

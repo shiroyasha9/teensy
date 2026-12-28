@@ -1,6 +1,7 @@
 import {
 	ChartNoAxesColumn,
 	Clock,
+	Globe,
 	Info,
 	Keyboard,
 	Lock,
@@ -18,6 +19,8 @@ import { plural, sum } from "@/links/format";
 import type { Link, User } from "@/links/use-links";
 import type { Look } from "@/look/look";
 import type { ActionItem } from "./rows";
+
+export const LOOK = "command:look";
 
 export type Filter = {
 	key: string;
@@ -119,12 +122,14 @@ export function commandsFor({
 	user,
 	links,
 	phone,
+	canAddDomains,
 	dark,
 	...to
 }: {
 	user: User | null;
 	links: Link[];
 	phone: boolean;
+	canAddDomains: boolean;
 	dark: boolean;
 	signIn: () => void;
 	signOut: () => void;
@@ -161,8 +166,18 @@ export function commandsFor({
 			find: "profile email delete me settings",
 			run: to.show,
 		},
+		!!user &&
+			canAddDomains && {
+				key: "command:domains",
+				icon: Globe,
+				hue: "violet",
+				name: "Your own domains",
+				detail: "Links on an address that is yours",
+				find: "custom domain dns brand settings",
+				run: (pane) => pane.enter(),
+			},
 		{
-			key: "command:look",
+			key: LOOK,
 			icon: Palette,
 			hue: "teal",
 			name: "Appearance",

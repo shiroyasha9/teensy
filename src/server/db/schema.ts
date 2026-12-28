@@ -1,6 +1,7 @@
-import { isNull } from "drizzle-orm";
+import { isNotNull, sql } from "drizzle-orm";
 import {
 	boolean,
+	customType,
 	index,
 	integer,
 	pgEnum,
@@ -14,6 +15,38 @@ import { nanoid } from "nanoid";
 import { users } from "./auth-schema";
 
 const date = () => timestamp({ mode: "date", withTimezone: true });
+
+const bytes = customType<{ data: Uint8Array }>({ dataType: () => "bytea" });
+
+/** An address of someone's own, such as "go.example.com". */
+export const domain = pgTable(
+	"Domain",
+	{
+		id: integer().primaryKey().generatedAlwaysAsIdentity(),
+		name: text().notNull(),
+		ownerId: text()
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" }),
+		createdAt: date().defaultNow().notNull(),
+		/** What the owner puts in a TXT record, to show that the domain is theirs. */
+		proof: text().notNull(),
+		/** What the domain has to point at: an address for an A record, else a name for a CNAME. */
+		target: text().notNull(),
+		/** When Vercel was told to answer for it. From then on it has to be told to stop, too. */
+		connectedAt: date(),
+		/** Empty until its records were found. Links only open on a domain that has this. */
+		verifiedAt: date(),
+		/** Where the bare domain goes. */
+		homeUrl: varchar({ length: 2000 }),
+	},
+	(t) => [
+		// Anyone may claim a name. Only one person at a time has it.
+		uniqueIndex("Domain_name_verified_key")
+			.on(t.name)
+			.where(isNotNull(t.verifiedAt)),
+		uniqueIndex("Domain_ownerId_name_key").on(t.ownerId, t.name),
+	],
+);
 
 export const teensy = pgTable(
 	"Teensy",
@@ -32,13 +65,43 @@ export const teensy = pgTable(
 		passwordHash: text(),
 		expiresAt: date(),
 		deletedAt: date(),
+		/** Where an expired link sends people, in place of the page that says so. */
+		fallbackUrl: varchar({ length: 2000 }),
+		// What chats show of the link, in place of the preview of the page it leads to.
+		cardTitle: text(),
+		cardText: text(),
+		/** The id of its `picture`. */
+		cardPicture: text(),
+		/**
+		 * Empty for a link on Teensy's own address. A link goes with its domain, row and all:
+		 * without one it would turn up on Teensy, where its name may belong to someone else.
+		 */
+		domainId: integer().references(() => domain.id, { onDelete: "cascade" }),
 	},
 	(t) => [
-		uniqueIndex("Teensy_slug_live_key").on(t.slug).where(isNull(t.deletedAt)),
+		// The same name can be used once on each domain.
+		uniqueIndex("Teensy_slug_home_key")
+			.on(t.slug)
+			.where(sql`${t.deletedAt} is null and ${t.domainId} is null`),
+		uniqueIndex("Teensy_domainId_slug_key")
+			.on(t.domainId, t.slug)
+			.where(sql`${t.deletedAt} is null and ${t.domainId} is not null`),
 		index("Teensy_slug_idx").on(t.slug),
 		index("Teensy_ownerId_idx").on(t.ownerId),
 	],
 );
+
+/** The picture of a card. Apart from the link, so that a redirect never reads one. */
+export const picture = pgTable("Picture", {
+	id: text().primaryKey(),
+	teensyId: integer()
+		.notNull()
+		.unique()
+		.references(() => teensy.id, { onDelete: "cascade", onUpdate: "cascade" }),
+	/** Always a JPEG. */
+	data: bytes().notNull(),
+	createdAt: date().defaultNow().notNull(),
+});
 
 export const visit = pgTable(
 	"Visit",

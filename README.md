@@ -37,4 +37,4 @@ You need [Bun](https://bun.sh). You do not need an `.env` file.
 3. In a second terminal, start the app: `bun run dev`
 4. Open http://localhost:3000
 
-"Continue with Google" signs you in as a sample person. To use real Google sign-in, copy `.env.example` to `.env` and fill it in.
+"Sign in with Google" signs you in as a sample person. To use real Google sign-in, copy `.env.example` to `.env` and fill it in.

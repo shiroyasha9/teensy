@@ -33,6 +33,6 @@ export const Fact = ({
 }) => (
 	<div className="flex min-h-[35px] items-center justify-between gap-4 border-b border-line py-1.5 last:border-0">
 		<dt className="text-dim">{name}</dt>
-		<dd className="font-medium tabular-nums">{children}</dd>
+		<dd className="min-w-0 font-medium tabular-nums">{children}</dd>
 	</div>
 );

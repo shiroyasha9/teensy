@@ -12,7 +12,13 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import type { Db } from "@/server/db";
 import { users } from "@/server/db/auth-schema";
-import { expiredTeensy, rateLimit, teensy, visit } from "@/server/db/schema";
+import {
+	expiredTeensy,
+	picture,
+	rateLimit,
+	teensy,
+	visit,
+} from "@/server/db/schema";
 import { openIds, sealIds } from "./guest.server";
 import {
 	adoptLinks,
@@ -23,6 +29,7 @@ import {
 	restoreLink,
 	updateLink,
 } from "./links.server";
+import { MAX_PICTURES } from "./rules";
 import { unlockLink } from "./unlock.server";
 import { openLink, recordVisit, resolveAlias } from "./visit.server";
 
@@ -64,35 +71,35 @@ async function add(slug: string, row: Row = {}) {
 const read = async (id: number) =>
 	(await db.select().from(teensy).where(eq(teensy.id, id)))[0];
 const unlock = (slug: string, password: string, visitor = "a") =>
-	unlockLink(db, { slug, password, visitor, userAgent: CHROME });
+	unlockLink(db, { slug, site: null, password, visitor, userAgent: CHROME });
 
 describe("opening a link", () => {
 	test("tells apart two names that differ only in capitals", async () => {
 		await add("Talk", { url: "https://a.com" });
 		await add("talk", { url: "https://b.com" });
-		expect(await resolveAlias(db, "Talk")).toMatchObject({
+		expect(await resolveAlias(db, "Talk", null)).toMatchObject({
 			url: "https://a.com/",
 		});
-		expect(await resolveAlias(db, "talk")).toMatchObject({
+		expect(await resolveAlias(db, "talk", null)).toMatchObject({
 			url: "https://b.com/",
 		});
 	});
 	test("still finds old names that break today's rules", async () => {
 		await add("a/b c.d");
-		expect((await resolveAlias(db, "a/b c.d")).kind).toBe("open");
+		expect((await resolveAlias(db, "a/b c.d", null)).kind).toBe("open");
 	});
 	test("says expired for a past end date and for links the old app moved away", async () => {
 		await add("sale", { expiresAt: new Date(Date.now() - HOUR) });
 		await db
 			.insert(expiredTeensy)
 			.values({ slug: "gone", url: "https://a.com" });
-		expect(await resolveAlias(db, "sale")).toEqual({ kind: "expired" });
-		expect(await resolveAlias(db, "gone")).toEqual({ kind: "expired" });
-		expect(await resolveAlias(db, "nope")).toEqual({ kind: "missing" });
+		expect(await resolveAlias(db, "sale", null)).toEqual({ kind: "expired" });
+		expect(await resolveAlias(db, "gone", null)).toEqual({ kind: "expired" });
+		expect(await resolveAlias(db, "nope", null)).toEqual({ kind: "missing" });
 	});
 	test("never sends a visitor to a script address", async () => {
 		await add("bad", { url: "javascript:alert(1)" });
-		expect(await resolveAlias(db, "bad")).toEqual({ kind: "blocked" });
+		expect(await resolveAlias(db, "bad", null)).toEqual({ kind: "blocked" });
 	});
 });
 
@@ -107,6 +114,7 @@ describe("the answer to a visitor", () => {
 				...init,
 				headers: { "user-agent": CHROME, ...init?.headers },
 			}),
+			null,
 		);
 	const visits = async () => {
 		await Bun.sleep(20);
@@ -155,8 +163,14 @@ describe("a link with a password", () => {
 			ownerId: "me",
 			host,
 		});
-		expect(await resolveAlias(db, "old")).toEqual({ kind: "locked" });
-		expect(await resolveAlias(db, "new")).toEqual({ kind: "locked" });
+		expect(await resolveAlias(db, "old", null)).toEqual({
+			kind: "locked",
+			card: null,
+		});
+		expect(await resolveAlias(db, "new", null)).toEqual({
+			kind: "locked",
+			card: null,
+		});
 		expect(JSON.stringify(await listLinks(db, "me", "UTC"))).not.toContain(
 			"hunter22",
 		);
@@ -205,7 +219,7 @@ describe("creating links", () => {
 			ok: false,
 			message: "docs is taken",
 		});
-		expect((await resolveAlias(db, "first")).kind).toBe("missing");
+		expect((await resolveAlias(db, "first", null)).kind).toBe("missing");
 	});
 	test("refuses script addresses, Teensy itself and reserved names", async () => {
 		for (const link of [
@@ -222,7 +236,7 @@ describe("creating links", () => {
 		expect((await create([{ url: "https://new.com", alias: "sale" }])).ok).toBe(
 			true,
 		);
-		expect(await resolveAlias(db, "sale")).toMatchObject({
+		expect(await resolveAlias(db, "sale", null)).toMatchObject({
 			url: "https://new.com/",
 		});
 		expect(await db.$count(visit, eq(visit.teensyId, old.id))).toBe(1);
@@ -246,9 +260,9 @@ describe("other people's links", () => {
 		await add("theirs", { ownerId: "you" });
 		await add("nobody", { ownerId: null });
 		await deleteAccount(db, "me");
-		expect((await resolveAlias(db, "mine")).kind).toBe("missing");
-		expect((await resolveAlias(db, "theirs")).kind).toBe("open");
-		expect((await resolveAlias(db, "nobody")).kind).toBe("open");
+		expect((await resolveAlias(db, "mine", null)).kind).toBe("missing");
+		expect((await resolveAlias(db, "theirs", null)).kind).toBe("open");
+		expect((await resolveAlias(db, "nobody", null)).kind).toBe("open");
 	});
 });
 
@@ -292,7 +306,7 @@ describe("changing links", () => {
 		const link = await add("a");
 		await recordVisit(db, link.id, CHROME);
 		await deleteLinks(db, "me", [link.id]);
-		expect((await resolveAlias(db, "a")).kind).toBe("missing");
+		expect((await resolveAlias(db, "a", null)).kind).toBe("missing");
 		await restoreLink(db, "me", link.id);
 		expect((await listLinks(db, "me", "UTC"))[0]?.total).toBe(1);
 	});
@@ -307,7 +321,7 @@ describe("changing links", () => {
 		await deleteLinks(db, "me", [link.id]);
 		await add("a", { ownerId: "you", expiresAt: new Date(Date.now() - HOUR) });
 		expect((await restoreLink(db, "me", link.id)).ok).toBe(true);
-		expect(await resolveAlias(db, "a")).toMatchObject({ url: link.url });
+		expect(await resolveAlias(db, "a", null)).toMatchObject({ url: link.url });
 	});
 });
 
@@ -345,4 +359,164 @@ test("counts people, not bots, on the right day of the owner's time zone", async
 	expect(seen?.total).toBe(3);
 	expect(seen?.days.slice(-2)).toEqual([1, 1]);
 	expect(seen?.days.reduce((a, b) => a + b, 0)).toBe(2);
+});
+
+describe("the second address of a link that expires", () => {
+	const past = new Date(Date.now() - HOUR);
+	const next = "https://example.com/next";
+	test("opens it once the link has expired, without a password", async () => {
+		await add("sale", { expiresAt: past, fallbackUrl: next });
+		await add("vip", { expiresAt: past, fallbackUrl: next, password: "x" });
+		await add("soon", {
+			expiresAt: new Date(Date.now() + HOUR),
+			fallbackUrl: next,
+			password: "x",
+		});
+		for (const slug of ["sale", "vip"]) {
+			expect(await resolveAlias(db, slug, null)).toMatchObject({
+				kind: "open",
+				url: next,
+			});
+		}
+		expect((await resolveAlias(db, "soon", null)).kind).toBe("locked");
+	});
+	test("never opens a script address", async () => {
+		await add("bad", { expiresAt: past, fallbackUrl: "javascript:alert(1)" });
+		expect((await resolveAlias(db, "bad", null)).kind).toBe("expired");
+		const made = await createLinks(db, {
+			links: [
+				{
+					url: "https://a.com",
+					expiresInHours: 1,
+					fallback: "javascript:alert(1)",
+				},
+			],
+			ownerId: "me",
+			host,
+		});
+		expect(made.ok).toBe(false);
+	});
+	test("keeps the name, which other expired links give up", async () => {
+		await add("kept", { expiresAt: past, fallbackUrl: next });
+		await add("free", { expiresAt: past });
+		const take = (alias: string) =>
+			createLinks(db, {
+				links: [{ url: "https://a.com", alias }],
+				ownerId: "you",
+				host,
+			});
+		expect((await take("kept")).ok).toBe(false);
+		expect((await take("free")).ok).toBe(true);
+	});
+	test("goes away with the expiry", async () => {
+		const { id } = await add("sale", { expiresAt: past, fallbackUrl: next });
+		const change = { id, alias: "sale", url: "https://a.com", ownerId: "me" };
+		const same = await updateLink(db, { ...change, host });
+		expect(same).toMatchObject({ value: { fallback: next } });
+		const open = await updateLink(db, {
+			...change,
+			expiresInHours: null,
+			host,
+		});
+		expect(open).toMatchObject({ value: { fallback: null, expiresAt: null } });
+	});
+});
+
+describe("what chats show of a link", () => {
+	const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString(
+		"base64",
+	);
+	const make = (ownerId: string | null, image = JPEG) =>
+		createLinks(db, {
+			links: [
+				{
+					url: "https://example.com/party",
+					alias: "party",
+					card: { title: '"><script>', text: "Bring snacks", picture: image },
+				},
+			],
+			ownerId,
+			host,
+		});
+	const ask = (userAgent: string) =>
+		openLink(
+			db,
+			new Request(`https://${host}/party`, {
+				headers: { "user-agent": userAgent },
+			}),
+			null,
+		);
+	test("gives chats the card, and everyone else the page", async () => {
+		await make("me");
+		const chat = await ask("WhatsApp/2.23.20.0");
+		const page = await chat?.text();
+		expect(chat?.status).toBe(200);
+		expect(page).toContain('property="og:description" content="Bring snacks"');
+		expect(page).toMatch(/og:image" content="[^"]+\/api\/pictures\/[\w-]{21}"/);
+		expect(page).not.toContain("<script>");
+		const people = [CHROME, "Googlebot/2.1", `${CHROME} [Pinterest/iOS]`];
+		for (const userAgent of people) {
+			expect((await ask(userAgent))?.status).toBe(307);
+		}
+	});
+	test("sends chats to the page itself when there is no card", async () => {
+		await add("party");
+		expect((await ask("Slackbot-LinkExpanding 1.0"))?.status).toBe(307);
+	});
+	test("needs an account and a real JPEG", async () => {
+		expect((await make(null)).ok).toBe(false);
+		const svg = Buffer.from("<svg onload=alert(1)>").toString("base64");
+		expect((await make("me", svg)).ok).toBe(false);
+		const heavy = Buffer.concat([
+			Buffer.from([0xff, 0xd8, 0xff]),
+			Buffer.alloc(300_000),
+		]).toString("base64");
+		expect((await make("me", heavy)).ok).toBe(false);
+		expect(await db.$count(teensy)).toBe(0);
+	});
+	test("stops at the most pictures, and forgets those of links deleted long ago", async () => {
+		const many = (count: number) =>
+			createLinks(db, {
+				links: Array.from({ length: count }, () => ({
+					url: "https://example.com",
+					card: { title: "", text: "", picture: JPEG },
+				})),
+				ownerId: "me",
+				host,
+			});
+		expect((await many(MAX_PICTURES)).ok).toBe(true);
+		expect((await many(1)).ok).toBe(false);
+		await db
+			.update(teensy)
+			.set({ deletedAt: new Date(Date.now() - 48 * HOUR) });
+		expect((await many(1)).ok).toBe(true);
+		expect(await db.$count(picture)).toBe(1);
+	});
+	test("keeps, replaces and removes the picture", async () => {
+		const made = await make("me");
+		const link = made.ok ? made.value[0] : undefined;
+		const save = async (card: Parameters<typeof updateLink>[1]["card"]) => {
+			const saved = await updateLink(db, {
+				id: link?.id ?? 0,
+				alias: "party",
+				url: "https://example.com/party",
+				card,
+				ownerId: "me",
+				host,
+			});
+			return saved.ok ? saved.value.card : undefined;
+		};
+		const first = link?.card?.picture;
+		expect(await save({ title: "Party", text: "" })).toEqual({
+			title: "Party",
+			text: "",
+			picture: first ?? "",
+		});
+		const second = await save({ title: "", text: "", picture: JPEG });
+		expect(second?.picture).not.toBe(first);
+		expect(await db.$count(picture)).toBe(1);
+		expect(await save(undefined)).toEqual(second);
+		expect(await save(null)).toBeNull();
+		expect(await db.$count(picture)).toBe(0);
+	});
 });

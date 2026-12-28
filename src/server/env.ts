@@ -17,6 +17,8 @@ const schema = z.object({
 		.catch(isProduction ? "https://teensy.tech" : "http://localhost:3000"),
 	GOOGLE_ID: z.string(),
 	GOOGLE_SECRET: z.string(),
+	/** Lets Teensy connect the domains that people add. Without it nobody can add one. */
+	VERCEL_DOMAINS_TOKEN: z.string().optional(),
 });
 
 const sampleKeys = {

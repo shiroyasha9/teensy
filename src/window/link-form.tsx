@@ -4,7 +4,6 @@ import {
 	type ReactNode,
 	type Ref,
 	useEffect,
-	useId,
 	useImperativeHandle,
 	useRef,
 	useState,
@@ -23,14 +22,14 @@ import {
 	type TypedLink,
 	withTag,
 } from "@/links/rules";
-import type { Link, LinkChange, Links } from "@/links/use-links";
+import type { Card, Link, LinkChange, Links } from "@/links/use-links";
 import { Button, IconButton } from "@/ui/button";
-import { cn } from "@/ui/cn";
 import { Favicon } from "@/ui/favicon";
+import { cardChange, ChatCard, NO_CARD } from "./chat-card";
+import { Fold } from "./fold";
+import { BOX, Field, TextBox } from "./text-box";
 import { Title } from "./title";
 
-const BOX =
-	"h-[42px] w-full rounded-xl bg-field px-3 text-[15px] outline-0 inset-ring inset-ring-line focus:inset-ring-2 focus:inset-ring-ink max-phone:h-11 max-phone:text-base";
 const EXPIRY = [
 	["", "Never"],
 	["1", "In an hour"],
@@ -61,54 +60,52 @@ const dateProblem = (expires: string) => {
 	return hours > 0 ? "" : "That day is already over";
 };
 
-function Field({
-	label,
-	wide,
-	children,
-}: {
-	label: string;
-	wide?: boolean;
-	children: (id: string) => ReactNode;
-}) {
-	const id = useId();
-	return (
-		<div className={wide ? "col-span-full" : ""}>
-			<label htmlFor={id} className="mb-1.5 block text-dim">
-				{label}
-			</label>
-			{children(id)}
-		</div>
-	);
-}
-
-const TextBox = (props: ComponentProps<"input">) => (
-	<input
-		autoComplete="off"
-		autoCapitalize="off"
-		spellCheck={false}
-		data-1p-ignore
-		{...props}
-		className={cn(BOX, props.className)}
-	/>
-);
+/** The domains that someone can make links on, apart from Teensy's own. */
+const readyDomains = (links: Links) =>
+	links.domains.filter((d) => d.verified).map((d) => d.name);
 
 function NameField({
-	host,
+	links,
+	domain,
+	onDomain,
 	value,
 	onChange,
 	onShuffle,
 }: {
-	host: string;
+	links: Links;
+	domain: string | null;
+	onDomain: (domain: string | null) => void;
 	value: string;
 	onChange: (alias: string) => void;
 	onShuffle?: () => void;
 }) {
+	const own = readyDomains(links);
+	const host = domain ?? links.host;
 	return (
 		<Field label="Name" wide>
 			{(id) => (
 				<div className="flex items-center rounded-xl bg-field pl-3 inset-ring inset-ring-line focus-within:inset-ring-2 focus-within:inset-ring-ink">
-					<span className="flex-none text-[15px] text-dim max-phone:text-base">
-						{host}/
+					<span className="relative flex max-w-[55%] flex-none items-center text-[15px] text-dim max-phone:text-base">
+						<span className="truncate">{host}</span>
+						{own.length > 0 && (
+							<>
+								<ChevronDown size={14} className="mx-0.5 flex-none" />
+								<select
+									aria-label="Domain"
+									value={domain ?? ""}
+									onChange={(e) => onDomain(e.target.value || null)}
+									className="absolute inset-0 cursor-pointer appearance-none text-base opacity-0"
+								>
+									<option value="">{links.host}</option>
+									{own.map((name) => (
+										<option key={name} value={name}>
+											{name}
+										</option>
+									))}
+								</select>
+							</>
+						)}
+						/
 					</span>
 					<TextBox
 						id={id}
@@ -139,12 +136,16 @@ function Options({
 	setPassword,
 	expires,
 	setExpires,
+	fallback,
+	setFallback,
 	link,
 }: {
 	password: string | null;
 	setPassword: (password: string | null) => void;
 	expires: string;
 	setExpires: (expires: string) => void;
+	fallback: string;
+	setFallback: (address: string) => void;
 	link?: Link;
 }) {
 	const isSet = link?.locked && password !== null;
@@ -201,6 +202,19 @@ function Options({
 					)}
 				</Field>
 			)}
+			{expires && (
+				<Field label="Then send people to" wide>
+					{(id) => (
+						<TextBox
+							id={id}
+							name="fallback"
+							value={fallback}
+							onChange={(e) => setFallback(e.target.value)}
+							placeholder="Optional. Without it they see that it has expired"
+						/>
+					)}
+				</Field>
+			)}
 			{isSet && (
 				<button
 					type="button"
@@ -239,44 +253,26 @@ function Tags({
 		return null;
 	}
 	return (
-		<div className="col-span-full grid gap-3">
-			<button
-				type="button"
-				aria-expanded={open}
-				onClick={() => setOpen(!open)}
-				className="flex min-h-8 items-center gap-1.5 justify-self-start text-dim hover:text-ink max-phone:min-h-11"
-			>
-				<ChevronDown
-					size={16}
-					className={cn("transition-transform", !open && "-rotate-90")}
-				/>
-				Campaign tags
-			</button>
-			{open && (
-				<>
-					<div className="grid grid-cols-3 gap-3 max-phone:grid-cols-1">
-						{TAGS.map((tag) => (
-							<Field key={tag} label={TAG_NAMES[tag][0]}>
-								{(id) => (
-									<TextBox
-										id={id}
-										value={params.get(tag) ?? ""}
-										onChange={(e) =>
-											onChange(withTag(url, tag, e.target.value))
-										}
-										placeholder={TAG_NAMES[tag][1]}
-									/>
-								)}
-							</Field>
-						))}
-					</div>
-					<p className="text-[13px] text-dim">
-						Added to the address, so your analytics can tell where a visit came
-						from.
-					</p>
-				</>
-			)}
-		</div>
+		<Fold name="Campaign tags" open={open} onToggle={() => setOpen(!open)}>
+			<div className="grid grid-cols-3 gap-3 max-phone:grid-cols-1">
+				{TAGS.map((tag) => (
+					<Field key={tag} label={TAG_NAMES[tag][0]}>
+						{(id) => (
+							<TextBox
+								id={id}
+								value={params.get(tag) ?? ""}
+								onChange={(e) => onChange(withTag(url, tag, e.target.value))}
+								placeholder={TAG_NAMES[tag][1]}
+							/>
+						)}
+					</Field>
+				))}
+			</div>
+			<p className="text-[13px] text-dim">
+				Added to the address, so your analytics can tell where a visit came
+				from.
+			</p>
+		</Fold>
 	);
 }
 
@@ -322,23 +318,105 @@ const Submit = ({
 	</div>
 );
 
-/** Why the form was refused. The message goes away as soon as `what`, its content, is different. */
-function useRefused(what: string) {
-	const [refused, setRefused] = useState({ message: "", what: "" });
-	return [
-		refused.what === what ? refused.message : "",
-		(message: string) => setRefused({ message, what }),
-	] as const;
-}
-
-const nameProblem = (alias: string, links: Link[], self?: Link) => {
-	if (alias === self?.alias) {
+const nameProblem = (
+	{ alias, domain }: Pick<Link, "alias" | "domain">,
+	links: Link[],
+	self?: Link,
+) => {
+	const same = (l?: Link) => l?.alias === alias && l.domain === domain;
+	if (same(self)) {
 		return "";
 	}
-	return links.some((l) => l.alias === alias)
+	return links.some(same)
 		? `You already have a link called ${alias}`
-		: aliasProblem(alias);
+		: aliasProblem(alias, !!domain);
 };
+
+/** The second address of a link that expires: undefined while it is not a full link yet. */
+const readFallback = (address: string, was?: string | null) =>
+	address === (was ?? "")
+		? (was ?? null)
+		: address
+			? asLink(readInput(address))?.url
+			: null;
+export const NOT_FULL = "That is not a full link yet";
+
+/** What the form of a new link and of an old one (`link`) have in common. */
+function useDraft({
+	links,
+	link,
+	alias,
+	url,
+	domain: first,
+}: {
+	links: Links;
+	link?: Link;
+	alias: string;
+	/** Where it goes, once that is a full link. */
+	url?: string;
+	domain: string | null;
+}) {
+	const [domain, setDomain] = useState(first);
+	const [password, setPassword] = useState<string | null>("");
+	const [expires, setExpires] = useState(link?.expiresAt ? "keep" : "");
+	const [fallback, setFallback] = useState(link?.fallback ?? "");
+	const [card, setCard] = useState<Card | null>(link?.card ?? null);
+	const [busy, setBusy] = useState(false);
+	const [refused, setRefused] = useState<{ message: string; of: unknown[] }>();
+
+	const now = [alias, url, domain, password, expires, fallback, card];
+	const next = readFallback(fallback, link?.fallback);
+	const site = links.short({ alias, domain });
+	return {
+		domain,
+		password,
+		expires,
+		/** The second address, or null for none. */
+		next: (expires && next) || null,
+		card,
+		busy,
+		site,
+		nameProblem: nameProblem({ alias, domain }, links.links, link),
+		problem:
+			dateProblem(expires) || (expires && next === undefined ? NOT_FULL : ""),
+		/** Why the server refused it, until something in the form is different. */
+		refused: refused?.of.every((x, i) => x === now[i]) ? refused.message : "",
+		async submit<T extends { ok: true } | { ok: false; message: string }>(
+			send: () => Promise<T>,
+		) {
+			// The day can end while the form is open.
+			const late = dateProblem(expires);
+			if (late) {
+				setRefused({ message: late, of: now });
+				return null;
+			}
+			setBusy(true);
+			const result = await send();
+			setBusy(false);
+			if (!result.ok) {
+				setRefused({ message: result.message, of: now });
+			}
+			return result;
+		},
+		name: { links, domain, onDomain: setDomain },
+		options: {
+			password,
+			setPassword,
+			expires,
+			setExpires,
+			fallback,
+			setFallback,
+			link,
+		},
+		chat: {
+			card,
+			site,
+			// Text can be typed while a picture is still on its way.
+			onChange: (part: Partial<Card>) =>
+				setCard((old) => ({ ...(old ?? NO_CARD), ...part })),
+		},
+	};
+}
 
 export type CreateHandle = {
 	save: (more?: { expiresInHours: number }) => void;
@@ -349,13 +427,19 @@ export type CreateHandle = {
 export function Create({
 	typed,
 	name,
+	atHome,
 	links,
+	onSignIn,
 	onDone,
 	ref,
 }: {
 	typed?: TypedLink;
 	name?: string;
+	/** Starts on Teensy's own address: the link was begun there, before signing in or on a page without a link. */
+	atHome?: boolean;
 	links: Links;
+	/** Gets what to type in the search field to have this link back. */
+	onSignIn: (draft: string) => void;
 	onDone: (link: Link) => void;
 	ref?: Ref<CreateHandle>;
 }) {
@@ -363,9 +447,6 @@ export function Create({
 	const [chosen, setChosen] = useState(name);
 	const alias = chosen ?? ((typed?.kind === "url" && typed.alias) || made);
 	const [address, setAddress] = useState("");
-	const [password, setPassword] = useState<string | null>("");
-	const [expires, setExpires] = useState("");
-	const [busy, setBusy] = useState(false);
 	const form = useRef<HTMLFormElement>(null);
 
 	// With campaign tags, for as long as the address they were added to stays.
@@ -373,35 +454,36 @@ export function Create({
 	const given = typed ?? asLink(readInput(address));
 	const target =
 		typed && tagged.from === typed.url ? { ...typed, url: tagged.url } : given;
-	const [refused, refuse] = useRefused(`${alias} ${target?.url} ${expires}`);
+	// Where the last link was made: someone with a domain of their own keeps using it.
+	const last = links.links[0]?.domain ?? null;
+	const draft = useDraft({
+		links,
+		alias,
+		url: target?.url,
+		domain: last && !atHome && readyDomains(links).includes(last) ? last : null,
+	});
+	const { domain, busy } = draft;
 	const problem =
-		nameProblem(alias, links.links) ||
-		(address && !target ? "That is not a full link yet" : "") ||
-		dateProblem(expires);
+		draft.nameProblem || (address && !target ? NOT_FULL : "") || draft.problem;
 
 	const save = async (more?: { expiresInHours: number }) => {
 		if (problem || !target || busy) {
 			return;
 		}
-		// The day can end while the form is open.
-		const late = dateProblem(expires);
-		if (late) {
-			refuse(late);
-			return;
-		}
-		setBusy(true);
-		const result = await links.create({
-			url: target.url,
-			alias,
-			password: password || undefined,
-			expiresInHours: hoursOf(expires) || undefined,
-			...more,
-		});
-		setBusy(false);
-		if (result.ok && result.link) {
+		const result = await draft.submit(() =>
+			links.create({
+				url: target.url,
+				alias,
+				domain,
+				password: draft.password || undefined,
+				expiresInHours: hoursOf(draft.expires) || undefined,
+				fallback: draft.next ?? undefined,
+				card: cardChange(draft.card) ?? undefined,
+				...more,
+			}),
+		);
+		if (result?.ok && result.link) {
 			onDone(result.link);
-		} else if (!result.ok) {
-			refuse(result.message);
 		}
 	};
 	useImperativeHandle(ref, () => ({
@@ -412,7 +494,7 @@ export function Create({
 				?.focus({ preventScroll: true }),
 	}));
 
-	const short = links.short(alias).length;
+	const short = draft.site.length;
 	const shorter = target && short <= target.url.length * 0.7 && (
 		<div className="tinted grid gap-1.5 text-dim">
 			<div className="h-3 rounded-full bg-tint/30" />
@@ -428,7 +510,7 @@ export function Create({
 	return (
 		<>
 			<header>
-				<Title host={links.host}>{alias || "…"}</Title>
+				<Title host={domain ?? links.host}>{alias || "…"}</Title>
 				<p className="mt-2 flex items-center gap-2 text-dim">
 					{target ? (
 						<>
@@ -465,12 +547,27 @@ export function Create({
 					</Field>
 				)}
 				<NameField
-					host={links.host}
+					{...draft.name}
 					value={alias}
 					onChange={setChosen}
 					onShuffle={() => setChosen(newAlias())}
 				/>
-				<Options {...{ password, setPassword, expires, setExpires }} />
+				<Options {...draft.options} />
+				<ChatCard
+					{...draft.chat}
+					onSignIn={
+						links.user
+							? undefined
+							: () =>
+									onSignIn(
+										target
+											? [alias !== made && alias, target.url]
+													.filter(Boolean)
+													.join(" ")
+											: "",
+									)
+					}
+				/>
 				<Tags
 					// Another pasted address starts closed, or open when it has tags.
 					key={typed?.url}
@@ -481,7 +578,7 @@ export function Create({
 				/>
 				<Submit
 					disabled={!!problem || !target || busy}
-					problem={problem || refused}
+					problem={problem || draft.refused}
 					hint={
 						links.user
 							? ""
@@ -550,53 +647,46 @@ export function Edit({
 }) {
 	const [alias, setAlias] = useState(link.alias);
 	const [address, setAddress] = useState(link.url);
-	const [password, setPassword] = useState<string | null>("");
-	const [expires, setExpires] = useState(link.expiresAt ? "keep" : "");
-	const [busy, setBusy] = useState(false);
-	const [refused, refuse] = useRefused(`${alias} ${address} ${expires}`);
 	const form = useRef<HTMLFormElement>(null);
 	useEffect(() => {
 		form.current?.querySelector("input")?.focus({ preventScroll: true });
 	}, []);
 
 	const url = address === link.url ? link.url : asLink(readInput(address))?.url;
-	const problem =
-		nameProblem(alias, links.links, link) ||
-		(url ? "" : "That is not a full link yet") ||
-		dateProblem(expires);
+	const draft = useDraft({ links, link, alias, url, domain: link.domain });
+	const { domain, password, expires, next, busy } = draft;
+	const problem = draft.nameProblem || (url ? "" : NOT_FULL) || draft.problem;
 
 	const save = async () => {
 		if (!url) {
 			return;
 		}
-		// The day can end while the form is open.
-		const late = dateProblem(expires);
-		if (late) {
-			refuse(late);
-			return;
+		const change: Omit<LinkChange, "id"> = {
+			alias,
+			url,
+			domain,
+			card: cardChange(draft.card, link.card),
+		};
+		if (expires && next !== link.fallback) {
+			change.fallback = next;
 		}
-		setBusy(true);
-		const change: Omit<LinkChange, "id"> = { alias, url };
 		if (password !== "") {
 			change.password = password;
 		}
 		if (expires !== "keep" && (expires || link.expiresAt)) {
 			change.expiresInHours = hoursOf(expires) || null;
 		}
-		const result = await links.update(link, change);
-		setBusy(false);
-		if (result.ok) {
+		const result = await draft.submit(() => links.update(link, change));
+		if (result?.ok) {
 			onDone();
-		} else {
-			refuse(result.message);
 		}
 	};
 
 	return (
 		<>
-			<Title host={links.host}>{alias || "…"}</Title>
+			<Title host={domain ?? links.host}>{alias || "…"}</Title>
 			<Form ref={form} onSave={save}>
-				<NameField host={links.host} value={alias} onChange={setAlias} />
+				<NameField {...draft.name} value={alias} onChange={setAlias} />
 				<Field label="Goes to" wide>
 					{(id) => (
 						<TextBox
@@ -607,11 +697,12 @@ export function Edit({
 						/>
 					)}
 				</Field>
-				<Options {...{ password, setPassword, expires, setExpires, link }} />
+				<Options {...draft.options} />
+				<ChatCard {...draft.chat} />
 				<Tags url={url} onChange={setAddress} />
 				<Submit
 					disabled={!!problem || busy}
-					problem={problem || refused}
+					problem={problem || draft.refused}
 					onCancel={onDone}
 				>
 					{busy ? "Saving…" : "Save changes"}

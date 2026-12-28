@@ -26,6 +26,8 @@ const sql =
 		prepare: false,
 		// Many short-lived servers share the pooler, so an idle one gives its connections back.
 		idle_timeout: 20,
+		// Only for columns that hold a list, and there are none. It cost every new connection a query.
+		fetch_types: false,
 		// The local PGlite is one session and mixes up the queries of parallel connections.
 		...(!isProduction && { max: 1 }),
 	});

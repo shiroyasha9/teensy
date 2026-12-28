@@ -1,13 +1,21 @@
+import { useNavigate } from "@tanstack/react-router";
+import { Link2 } from "lucide-react";
 import type { ReactNode } from "react";
 import {
 	FROSTS,
+	LOOK_PATH,
+	type Look,
+	lookLink,
 	SNOW,
 	THEMES,
 	WALLPAPERS,
 	wallpaperOf,
 	wallpaperUrl,
+	writeLook,
 } from "@/look/look";
 import { useLook } from "@/look/look-provider";
+import { Button } from "@/ui/button";
+import { copyAndTell } from "@/ui/copy-text";
 import { Droplet } from "@/ui/droplet";
 import { Title } from "./title";
 
@@ -52,29 +60,61 @@ function Segments<T extends string>({
 }
 
 export function Appearance() {
-	const { look, change } = useLook();
+	const { look, shared, change } = useLook();
+	const navigate = useNavigate();
+	const show = (next?: Look) =>
+		navigate({
+			to: LOOK_PATH,
+			search: { look: next && writeLook(next) },
+			replace: true,
+		});
+	const pick = (part: Partial<Look>) =>
+		shared ? void show({ ...look, ...part }) : change(part);
+	const copy = () =>
+		copyAndTell(
+			`${location.origin}${lookLink(look)}`,
+			"Copied a link to this look",
+		);
 	return (
 		<>
-			<Title>Appearance</Title>
+			<Title>{shared ? "Someone’s look" : "Appearance"}</Title>
+			{shared && (
+				<div className="flex flex-wrap items-center gap-2.5 rounded-2xl bg-on p-4">
+					<p className="w-full">
+						Your own look stays as it is until you keep this one.
+					</p>
+					<Button
+						onClick={() => {
+							change(look);
+							void show();
+						}}
+					>
+						Keep this look
+					</Button>
+					<Button look="quiet" onClick={() => void show()}>
+						Back to mine
+					</Button>
+				</div>
+			)}
 			<Group name="Theme">
 				<Segments
 					names={THEMES}
 					now={look.theme}
-					onPick={(theme) => change({ theme })}
+					onPick={(theme) => pick({ theme })}
 				/>
 			</Group>
 			<Group name="Glass">
 				<Segments
 					names={FROSTS}
 					now={look.frost}
-					onPick={(frost) => change({ frost })}
+					onPick={(frost) => pick({ frost })}
 				/>
 			</Group>
 			<Group name="Snow">
 				<Segments
 					names={SNOW}
 					now={look.snow}
-					onPick={(snow) => change({ snow })}
+					onPick={(snow) => pick({ snow })}
 				/>
 			</Group>
 			<Group name="Wallpaper">
@@ -84,7 +124,7 @@ export function Appearance() {
 							key={wallpaper}
 							type="button"
 							aria-pressed={wallpaper === wallpaperOf(look)}
-							onClick={() => change({ wallpaper })}
+							onClick={() => pick({ wallpaper })}
 							className="group text-dim aria-pressed:text-ink"
 						>
 							<img
@@ -97,6 +137,15 @@ export function Appearance() {
 					))}
 				</div>
 			</Group>
+			{!shared && (
+				<div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
+					<Button look="quiet" onClick={copy}>
+						<Link2 size={16} strokeWidth={2.2} />
+						Copy link to this look
+					</Button>
+					<p className="text-dim">Whoever opens it can try your look on.</p>
+				</div>
+			)}
 		</>
 	);
 }

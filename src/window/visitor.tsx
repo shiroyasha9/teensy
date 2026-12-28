@@ -14,6 +14,7 @@ import { Snow } from "@/look/snow";
 import { Button, buttonClass } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { Hand } from "@/ui/hand";
+import { Wordmark } from "@/ui/wordmark";
 import { Footer } from "./about";
 
 type Kind = "locked" | "expired" | "missing" | "blocked";
@@ -30,18 +31,21 @@ export function Visitor({
 	kind,
 	slug,
 	host,
+	home,
 }: {
 	kind: Kind;
 	slug: string;
 	host: string;
+	/** Teensy's own address, when this is shown on someone's domain. */
+	home: string | null;
 }) {
 	const [opening, setOpening] = useState(false);
 	return (
-		<Card pinch={opening} badge={BADGES[kind]}>
+		<Card pinch={opening} badge={BADGES[kind]} home={home}>
 			{kind === "locked" ? (
 				<Locked slug={slug} host={host} onOpen={() => setOpening(true)} />
 			) : (
-				<Stopped kind={kind} slug={slug} host={host} />
+				<Stopped kind={kind} slug={slug} host={host} home={home} />
 			)}
 		</Card>
 	);
@@ -62,10 +66,12 @@ export const Problem = () => (
 const Card = ({
 	pinch,
 	badge: Badge,
+	home,
 	children,
 }: {
 	pinch?: boolean;
 	badge?: LucideIcon;
+	home?: string | null;
 	children: ReactNode;
 }) => (
 	<main className="relative grid min-h-dvh grid-cols-1 place-items-center px-5 py-24 max-phone:px-4">
@@ -82,7 +88,18 @@ const Card = ({
 			</div>
 			{children}
 		</div>
-		<Footer className="fixed bottom-6" />
+		{/* On someone's domain it only says who opens the links. */}
+		{home ? (
+			<a
+				href={home}
+				className="glass-menu glass-edge fixed bottom-6 flex h-11 items-center gap-2 rounded-full px-5 text-[13px] font-medium"
+			>
+				<span className="text-dim">Short links by</span>
+				<Wordmark className="h-[17px]" />
+			</a>
+		) : (
+			<Footer className="fixed bottom-6" />
+		)}
 	</main>
 );
 
@@ -99,10 +116,12 @@ function Stopped({
 	kind,
 	slug,
 	host,
+	home,
 }: {
 	kind: Exclude<Kind, "locked">;
 	slug: string;
 	host: string;
+	home: string | null;
 }) {
 	const text = {
 		expired: {
@@ -127,12 +146,14 @@ function Stopped({
 	return (
 		<>
 			<Heading {...text} />
-			<a
-				href={free ? claimPath(slug) : "/"}
-				className={`${buttonClass("quiet")} mt-3`}
-			>
-				{free ? "Create a link with this name" : "Create your own short link"}
-			</a>
+			{!home && (
+				<a
+					href={free ? claimPath(slug) : "/"}
+					className={`${buttonClass("quiet")} mt-3`}
+				>
+					{free ? "Create a link with this name" : "Create your own short link"}
+				</a>
+			)}
 		</>
 	);
 }

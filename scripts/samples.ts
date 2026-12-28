@@ -2,7 +2,7 @@ import { hashPassword } from "better-auth/crypto";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { DAY } from "../src/links/rules";
 import { accounts, users } from "../src/server/db/auth-schema";
-import { teensy, visit } from "../src/server/db/schema";
+import { domain, teensy, visit } from "../src/server/db/schema";
 
 /** Fills an empty database with a sample person and their links. */
 export const addSamples = (db: PgDatabase<PgQueryResultHKT>) =>
@@ -25,6 +25,16 @@ export const addSamples = (db: PgDatabase<PgQueryResultHKT>) =>
 			userId: "sample-user",
 			password: await hashPassword("teensy-sample"),
 		});
+		const [own] = await tx
+			.insert(domain)
+			.values({
+				name: "go.example.com",
+				ownerId: "sample-user",
+				proof: "teensy=sample",
+				target: "cname.vercel-dns.com",
+				verifiedAt: new Date(),
+			})
+			.returning({ id: domain.id });
 		const samples: [
 			string,
 			string,
@@ -44,7 +54,10 @@ export const addSamples = (db: PgDatabase<PgQueryResultHKT>) =>
 				"trip-goa",
 				"https://www.google.com/maps/dir/Bengaluru/Goa/",
 				0.5,
-				{ expiresAt: new Date(Date.now() + 5 * DAY) },
+				{
+					expiresAt: new Date(Date.now() + 5 * DAY),
+					fallbackUrl: "https://www.incredibleindia.gov.in/en/goa",
+				},
 			],
 			["resume", "https://drive.google.com/drive/my-drive", 0.4],
 			[
@@ -72,6 +85,16 @@ export const addSamples = (db: PgDatabase<PgQueryResultHKT>) =>
 				{ expiresAt: new Date(Date.now() - 3 * DAY) },
 			],
 			["qK7pd", "https://en.wikipedia.org/wiki/URL_shortening", 0],
+			[
+				"diwali",
+				"https://www.ikea.com/in/en/rooms/",
+				0.4,
+				{
+					domainId: own?.id,
+					cardTitle: "Diwali at our place",
+					cardText: "Saturday from 7. Bring someone you like.",
+				},
+			],
 		];
 		const rows = await tx
 			.insert(teensy)

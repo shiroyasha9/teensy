@@ -113,8 +113,19 @@ function Row({
 					<Chip hue={item.hue} icon={item.icon} />
 				)}
 				<span className="flex min-w-0 flex-1 items-baseline gap-3 max-phone:grid max-phone:gap-0">
-					<strong className="max-w-[62%] flex-none truncate text-[15px] font-medium tracking-[-0.005em] max-phone:max-w-none">
-						{isLink ? item.link.alias : item.name}
+					<strong className="flex max-w-[62%] flex-none text-[15px] font-medium tracking-[-0.005em] max-phone:max-w-none">
+						{isLink && item.link.domain && (
+							<>
+								{/* The first to give way, so the name itself stays readable. */}
+								<span className="min-w-0 shrink-[99] truncate font-normal text-dim">
+									{item.link.domain}
+								</span>
+								<span className="font-normal text-dim">/</span>
+							</>
+						)}
+						<span className="min-w-0 truncate">
+							{isLink ? item.link.alias : item.name}
+						</span>
 					</strong>
 					<span className="flex-1 truncate text-dim max-phone:text-[13px] max-phone:leading-tight">
 						{isLink ? pretty(item.link.url) : item.detail}

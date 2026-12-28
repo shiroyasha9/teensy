@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { setResponseStatus } from "@tanstack/react-start/server";
+import { knownSite } from "@/domains/site.server";
+import { cardTags } from "@/links/card.server";
 import {
 	openLink,
 	redirectTo,
@@ -7,7 +9,7 @@ import {
 	slugOf,
 } from "@/links/visit.server";
 import { db } from "@/server/db";
-import { host } from "@/server/env";
+import { env, host } from "@/server/env";
 import { Visitor } from "@/window/visitor";
 import { pageHead } from "./-page-head";
 
@@ -55,25 +57,30 @@ export const Route = createFileRoute("/$")({
 		handlers: {
 			GET: async ({ request, next }) => {
 				const slug = slugOf(request.url);
-				const found = await resolveAlias(db, slug);
+				const site = await knownSite(db, request);
+				const found = await resolveAlias(db, slug, site);
 				// server.ts has answered these already.
 				if (found.kind === "open") {
-					return (await openLink(db, request)) ?? undefined;
+					return (await openLink(db, request, site)) ?? undefined;
 				}
 				const { pathname, search, searchParams } = new URL(request.url);
 				if (pathname.endsWith("/")) {
 					return redirectTo(`/${pathname.replace(/^\/+|\/+$/g, "")}${search}`);
 				}
-				const to = found.kind === "missing" ? moved(slug, searchParams) : null;
+				const to =
+					found.kind === "missing" && !site ? moved(slug, searchParams) : null;
 				if (to) {
 					return redirectTo(to);
 				}
 				setResponseStatus(STATUS[found.kind]);
+				const card = found.kind === "locked" && found.card;
 				return next({
 					context: {
 						kind: found.kind,
 						slug,
-						host,
+						host: site ?? host,
+						home: site && env.BETTER_AUTH_URL,
+						card: card ? cardTags(card, `${site ?? host}/${slug}`) : null,
 					},
 				});
 			},
@@ -83,11 +90,19 @@ export const Route = createFileRoute("/$")({
 		kind: serverContext?.kind ?? "missing",
 		slug: serverContext?.slug ?? params._splat ?? "",
 		host: serverContext?.host ?? "teensy.tech",
+		/** Teensy's own address, when the page is on someone's domain. */
+		home: serverContext?.home ?? null,
+		card: serverContext?.card ?? null,
 	}),
-	head: ({ loaderData }) => pageHead(ABOUT[loaderData?.kind ?? "missing"]),
+	head: ({ loaderData }) => {
+		const head = pageHead(ABOUT[loaderData?.kind ?? "missing"]);
+		// The router keeps the last tag of each name.
+		return { ...head, meta: [...head.meta, ...(loaderData?.card ?? [])] };
+	},
 	component: Page,
 });
 
 function Page() {
-	return <Visitor {...Route.useLoaderData()} />;
+	const { card: _, ...page } = Route.useLoaderData();
+	return <Visitor {...page} />;
 }

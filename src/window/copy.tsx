@@ -7,7 +7,7 @@ import { Button, IconButton } from "@/ui/button";
 function useCopy(link: Link, links: Links) {
 	const [copied, setCopied] = useState(false);
 	const copy = async () => {
-		if (await links.copy(link.alias, true)) {
+		if (await links.copy(link, true)) {
 			setCopied(true);
 			setTimeout(() => setCopied(false), 1400);
 		}
@@ -27,7 +27,7 @@ export function CopyIcon({ link, links }: Props) {
 	return (
 		<IconButton
 			tabIndex={-1}
-			aria-label={`Copy ${links.short(link.alias)}`}
+			aria-label={`Copy ${links.short(link)}`}
 			title="Copy"
 			onClick={copy}
 		>

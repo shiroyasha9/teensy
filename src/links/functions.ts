@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { auth } from "@/server/auth";
+import { canAddDomains } from "@/domains/dns.server";
+import { listDomains, releaseAll } from "@/domains/domains.server";
+import { knownSite } from "@/domains/site.server";
 import { db } from "@/server/db";
 import { env, hasSamples, host } from "@/server/env";
 import { giveBack, takeTry } from "@/server/rate-limit";
@@ -13,6 +15,8 @@ import {
 } from "./guest.server";
 import {
 	adoptLinks,
+	type Card,
+	type CardChange,
 	createLinks,
 	deleteAccount,
 	deleteLinks,
@@ -24,10 +28,18 @@ import {
 	restoreLink,
 	updateLink,
 } from "./links.server";
-import { MAX_AT_ONCE, MAX_HOURS, withQuery } from "./rules";
+import { currentUser, SIGNED_OUT } from "./person.server";
+import {
+	MAX_AT_ONCE,
+	MAX_CARD_TEXT,
+	MAX_CARD_TITLE,
+	MAX_HOURS,
+	MAX_PICTURE,
+	withQuery,
+} from "./rules";
 import { unlockLink } from "./unlock.server";
 
-export type { Link, LinkChange, NewLink };
+export type { Card, CardChange, Link, LinkChange, NewLink };
 export type User = {
 	name: string;
 	email: string;
@@ -36,11 +48,7 @@ export type User = {
 };
 
 const CREATE_LIMIT = { person: 200, guest: 20, minutes: 60 };
-
-const currentUser = async () =>
-	(await auth.api.getSession({ headers: getRequest().headers }))?.user;
-
-const SIGNED_OUT = no("You were signed out. Reload the page to sign in");
+const UPDATE_LIMIT = { limit: 300, minutes: 60 };
 
 async function requireUser() {
 	const user = await currentUser();
@@ -72,6 +80,7 @@ async function bringGuestLinks(ownerId: string) {
 	return moved;
 }
 
+export type Home = Awaited<ReturnType<typeof getHome>>;
 export const getHome = createServerFn().handler(async () => {
 	const zone = timeZone();
 	const found = await currentUser();
@@ -84,11 +93,19 @@ export const getHome = createServerFn().handler(async () => {
 			}
 		: null;
 	const moved = found ? await bringGuestLinks(found.id) : 0;
+	const [links, domains] = found
+		? await Promise.all([
+				listLinks(db, found.id, zone),
+				canAddDomains ? listDomains(db, found.id) : [],
+			])
+		: [[], []];
 	return {
 		host,
 		timeZone: zone,
 		user,
-		links: found ? await listLinks(db, found.id, zone) : [],
+		links,
+		domains,
+		canAddDomains,
 		/** How many links the person made before they signed in, just now added to theirs. */
 		moved,
 		sampleSignIn: hasSamples && !env.GOOGLE_ID,
@@ -97,11 +114,24 @@ export const getHome = createServerFn().handler(async () => {
 
 const password = z.string().max(200);
 const hours = z.number().positive().max(MAX_HOURS);
+const card = z.object({
+	title: z.string().trim().max(MAX_CARD_TITLE),
+	text: z.string().trim().max(MAX_CARD_TEXT),
+	// Base64 is a third longer than the bytes.
+	picture: z
+		.base64()
+		.max(MAX_PICTURE * 1.4)
+		.nullable()
+		.optional(),
+});
 const newLink = z.object({
 	url: z.string(),
 	alias: z.string().optional(),
 	password: password.optional(),
 	expiresInHours: hours.optional(),
+	fallback: z.string().optional(),
+	domain: z.string().nullable().optional(),
+	card: card.optional(),
 });
 
 export const create = createServerFn({ method: "POST" })
@@ -158,13 +188,19 @@ export const update = createServerFn({ method: "POST" })
 			url: z.string(),
 			password: password.min(1).nullable().optional(),
 			expiresInHours: hours.nullable().optional(),
+			fallback: z.string().nullable().optional(),
+			domain: z.string().nullable().optional(),
+			card: card.nullable().optional(),
 		}),
 	)
 	.handler(async ({ data }) => {
 		const user = await currentUser();
-		return user
-			? updateLink(db, { ...data, ownerId: user.id, host })
-			: SIGNED_OUT;
+		if (!user) {
+			return SIGNED_OUT;
+		}
+		return (await takeTry(db, `update:${user.id}`, UPDATE_LIMIT)) < 0
+			? no("That was a lot of changes. Try again later")
+			: updateLink(db, { ...data, ownerId: user.id, host });
 	});
 
 export const remove = createServerFn({ method: "POST" })
@@ -180,16 +216,22 @@ export const restore = createServerFn({ method: "POST" })
 
 export const removeAccount = createServerFn({ method: "POST" }).handler(
 	async () => {
-		await deleteAccount(db, await requireUser());
+		const ownerId = await requireUser();
+		if (!(await releaseAll(db, ownerId))) {
+			throw new Error("A domain is still connected");
+		}
+		await deleteAccount(db, ownerId);
 	},
 );
 
 export const unlock = createServerFn({ method: "POST" })
 	.validator(z.object({ slug: z.string(), password, query: z.string() }))
 	.handler(async ({ data }) => {
-		const { headers } = getRequest();
+		const request = getRequest();
+		const { headers } = request;
 		const result = await unlockLink(db, {
 			slug: data.slug,
+			site: await knownSite(db, request),
 			password: data.password,
 			visitor: visitorKey(headers),
 			userAgent: headers.get("user-agent"),

@@ -49,6 +49,18 @@ export function readLook(cookie = ""): Look {
 export const writeLook = ({ theme, frost, wallpaper, snow }: Look) =>
 	[theme, frost, wallpaper ?? "", snow].join(".");
 
+/** The page with the settings. With `?look=` it shows the look someone shared. */
+export const LOOK_PATH = "/appearance";
+
+export const lookLink = (look: Look) =>
+	`${LOOK_PATH}?${LOOK_COOKIE}=${writeLook(look)}`;
+
+/** The look in a shared address, or null when there is none or it was changed by hand. */
+export function sharedLook(text?: string) {
+	const look = readLook(text);
+	return writeLook(look) === text ? look : null;
+}
+
 /** Winter is December and January, in UTC so that the server and the browser agree. */
 export const snows = ({ snow }: Look) =>
 	snow === "always" ||

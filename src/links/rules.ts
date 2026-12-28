@@ -8,16 +8,27 @@ export const MAX_AT_ONCE = 50;
 /** Ten years. */
 export const MAX_HOURS = 87_600;
 
-const RESERVED = new Set([
-	// Real paths.
+/** What a picture may weigh after the browser has made it smaller. */
+export const MAX_PICTURE = 300_000;
+/** How many of them one person can have. */
+export const MAX_PICTURES = 100;
+export const MAX_CARD_TITLE = 120;
+export const MAX_CARD_TEXT = 300;
+
+/** Real paths, on every domain. */
+const PATHS = new Set([
 	"_serverFn",
 	"_vercel",
 	"api",
+	"appearance",
 	"assets",
 	"blogs",
 	"sitemap.xml",
 	"walls",
+]);
 
+/** Kept back on Teensy's own address only. */
+const RESERVED = new Set([
 	// The app links to these two short links.
 	"ps",
 	"vscode",
@@ -53,7 +64,7 @@ export const newAlias = () =>
 		.join("");
 
 // For new names only: 21 old links break these rules and must keep working.
-export function aliasProblem(alias: string) {
+export function aliasProblem(alias: string, onOwnDomain = false) {
 	if (!alias) {
 		return "Give it a name";
 	}
@@ -63,7 +74,11 @@ export function aliasProblem(alias: string) {
 	if (alias.length > MAX_ALIAS) {
 		return `Use at most ${MAX_ALIAS} characters`;
 	}
-	return RESERVED.has(alias) ? `Teensy keeps /${alias} for itself` : "";
+	// There, /Blogs is as closed as /blogs.
+	const isPath = PATHS.has(onOwnDomain ? alias.toLowerCase() : alias);
+	return isPath || (!onOwnDomain && RESERVED.has(alias))
+		? `Teensy keeps /${alias} for itself`
+		: "";
 }
 
 const PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
@@ -102,6 +117,12 @@ export function urlProblem(url: string, ownHost: string) {
 		? "That is already a Teensy link"
 		: "";
 }
+
+/** Someone's own domain (`site`) that sends people back to itself would do so forever. */
+export const loopProblem = (url: string, site?: string | null) =>
+	site && parseUrl(url)?.hostname === site
+		? `Choose an address that is not on ${site} itself`
+		: "";
 
 /** Adds the visitor's own query string to the destination, before its #fragment. */
 export function withQuery(url: string, query: string) {

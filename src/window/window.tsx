@@ -38,6 +38,7 @@ import { useSession } from "@/links/session";
 import { type Link, useLinks } from "@/links/use-links";
 import { Glass } from "@/look/glass";
 import { Ledge, shakeSnow } from "@/look/ledge";
+import { LOOK_PATH } from "@/look/look";
 import { useLook } from "@/look/look-provider";
 import { Snow } from "@/look/snow";
 import { Avatar } from "@/ui/avatar";
@@ -55,10 +56,12 @@ import {
 	createAll,
 	createNamed,
 	type Filter,
+	LOOK,
 	matches,
 	WAYS,
 } from "./commands";
 import { Detail } from "./detail";
+import { Domains } from "./domains";
 import { useGlide } from "./glide";
 import { Create, type CreateHandle, CreateMany, Edit } from "./link-form";
 import { Menu, type MenuAction } from "./menu";
@@ -115,11 +118,14 @@ const isField = (target: EventTarget | null) =>
 export function Window({
 	claim,
 	notes,
+	settings,
 	children,
 }: {
 	claim?: string;
 	/** Set while the address is one of the release notes. Without a version it is the list of them. */
 	notes: { version?: string } | null;
+	/** The address is the one of the settings. */
+	settings: boolean;
 	/** The release note at this address. */
 	children: ReactNode;
 }) {
@@ -137,12 +143,16 @@ export function Window({
 			.map((l) => l.id),
 	);
 	const [text, setText] = useState("");
+	/** The text from before signing in. */
+	const [kept, setKept] = useState("");
 	// Counts pastes over the whole text: those start a new form, typing keeps it.
 	const [draft, setDraft] = useState(0);
 	const [filter, setFilter] = useState<Filter | null>(null);
-	const [selectedKey, setSelectedKey] = useState(claim ? "command:new" : "");
+	const [selectedKey, setSelectedKey] = useState(
+		settings ? LOOK : claim ? "command:new" : "",
+	);
 	const [editing, setEditing] = useState(false);
-	const [inPane, setInPane] = useState(!!claim);
+	const [inPane, setInPane] = useState(settings || !!claim);
 	/** The name that "New link" starts with. */
 	const [newName, setNewName] = useState(claim);
 	const [large, setLarge] = useState(false);
@@ -244,10 +254,11 @@ export function Window({
 
 	const typed = readInput(text);
 	const making = asLink(typed);
-	const signIn = async () => {
+	/** `draft` is a link that was filled in on the right. */
+	const signIn = async (draft?: string) => {
 		setSigningIn(true);
 		// Not the words that found this command.
-		draftText.save(making || typed.kind === "many" ? text : "");
+		draftText.save(draft || (making || typed.kind === "many" ? text : ""));
 		await session.signIn(newName).catch(() => null);
 		setSigningIn(false);
 	};
@@ -259,8 +270,9 @@ export function Window({
 		user,
 		links: all,
 		phone,
+		canAddDomains: links.canAddDomains,
 		dark: look.theme === "dark",
-		signIn,
+		signIn: () => void signIn(),
 		signOut: session.signOut,
 		changeLook,
 		show: () => setInPane(true),
@@ -280,6 +292,18 @@ export function Window({
 		setSeenAddress(address);
 		if (address) {
 			clear();
+		}
+	}
+	const [atSettings, setAtSettings] = useState(settings);
+	if (settings !== atSettings) {
+		setAtSettings(settings);
+		if (settings && selectedKey !== LOOK) {
+			clear();
+			setSelectedKey(LOOK);
+			setInPane(true);
+		} else if (!settings && selectedKey === LOOK) {
+			setSelectedKey("");
+			setInPane(false);
 		}
 	}
 	// Typing leaves the release notes, before the address has followed.
@@ -386,6 +410,9 @@ export function Window({
 	const closeSheet = () => {
 		setInPane(false);
 		setEditing(false);
+		if (settings) {
+			setSelectedKey("");
+		}
 		if (reading) {
 			void readNote();
 		}
@@ -471,12 +498,12 @@ export function Window({
 					keys: "⌘ C",
 					key: "c",
 					inDetails: true,
-					run: () => links.copy(link.alias),
+					run: () => links.copy(link),
 				},
 				{
 					icon: Download,
 					name: "Download QR code",
-					run: () => links.saveQr(link.alias),
+					run: () => links.saveQr(link),
 				},
 				...(user
 					? [
@@ -522,7 +549,7 @@ export function Window({
 			actions: accountActions,
 		},
 		actions: {
-			title: link ? links.short(link.alias) : undefined,
+			title: link ? links.short(link) : undefined,
 			actions: phone ? actions.filter((a) => !a.inDetails) : actions,
 		},
 	};
@@ -642,9 +669,11 @@ export function Window({
 		}
 	});
 	const onPaste = useEffectEvent((e: ClipboardEvent) => {
-		if (!isField(e.target) && !large) {
+		const copied = e.clipboardData?.getData("text");
+		const isFile = !!e.clipboardData?.files.length;
+		if (copied && !isFile && !isField(e.target) && !large) {
 			e.preventDefault();
-			paste(e.clipboardData?.getData("text") ?? "");
+			paste(copied);
 			focusInput();
 		}
 	});
@@ -664,9 +693,11 @@ export function Window({
 
 	const start = useEffectEvent(() => {
 		// Typed before React was ready, or before signing in.
-		const early = input.current?.value || draftText.take();
+		const before = draftText.take();
+		const early = input.current?.value || before;
 		if (early) {
 			type(early);
+			setKept(before ?? "");
 		}
 		if (claim) {
 			enterPane();
@@ -675,6 +706,16 @@ export function Window({
 		}
 	});
 	useEffect(() => start(), []);
+	/** The settings have an address of their own, so that people can share it. */
+	const followSettings = useEffectEvent(() => {
+		if ((selectedKey === LOOK) !== settings) {
+			void navigate({
+				to: settings ? "/" : LOOK_PATH,
+				replace: !notes,
+			});
+		}
+	});
+	useEffect(() => followSettings(), [selectedKey]);
 	useEffect(() => {
 		if (at <= 0) {
 			list.current?.scrollTo(0, 0);
@@ -692,7 +733,8 @@ export function Window({
 	const greet = {
 		guest: !user,
 		busy: signingIn,
-		onSignIn: signIn,
+		onSignIn: () => void signIn(),
+		domains: links.canAddDomains,
 	};
 	const details = () => {
 		if (reading) {
@@ -749,7 +791,9 @@ export function Window({
 					key={`typed:${draft}`}
 					ref={form}
 					typed={making}
+					atHome={text === kept}
 					links={links}
+					onSignIn={signIn}
 					onDone={created}
 				/>
 			);
@@ -786,7 +830,9 @@ export function Window({
 					<Create
 						key={`new:${newName}`}
 						name={newName}
+						atHome={!!claim && newName === claim}
 						links={links}
+						onSignIn={signIn}
 						onDone={created}
 					/>
 				);
@@ -807,9 +853,11 @@ export function Window({
 						/>
 					)
 				);
-			case "command:look":
+			case LOOK:
 			case "command:theme":
 				return <Appearance />;
+			case "command:domains":
+				return <Domains links={links} />;
 			case "command:keys":
 				return <Shortcuts />;
 			case "command:about":
@@ -1053,7 +1101,7 @@ export function Window({
 				) : (
 					<button
 						type="button"
-						onClick={signIn}
+						onClick={() => signIn()}
 						className={`${FLOAT} ${CORNER} flex items-center gap-[9px] pr-[18px] pl-[15px] font-semibold ${PRESS}`}
 					>
 						<GoogleMark />
