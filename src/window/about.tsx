@@ -8,7 +8,7 @@ import { Wordmark } from "@/ui/wordmark";
 import { Fact } from "./title";
 
 const REPO = "https://github.com/shiroyasha9/teensy";
-// /vscode and /ps are short links themselves.
+// /vscode and /ps are short links themselves, so RESERVED keeps others from taking the names.
 const PLACES = [
 	{ name: "Code on GitHub", href: REPO, path: siGithub.path },
 	{ name: "VS Code extension", href: "/vscode", path: VSCODE },

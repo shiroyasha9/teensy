@@ -6,16 +6,21 @@ const MAX_ALIAS = 64;
 const MAX_URL = 2000;
 export const MAX_AT_ONCE = 50;
 
-// The first group are real paths. The others were kept back by the old app and still are.
 const RESERVED = new Set([
+	// Real paths.
 	"_serverFn",
 	"_vercel",
 	"api",
 	"assets",
+	"blogs",
 	"walls",
 
+	// The app links to these two short links.
+	"ps",
+	"vscode",
+
+	// Kept back by the old app.
 	"anuj",
-	"blogs",
 	"gh",
 	"google",
 	"login",
