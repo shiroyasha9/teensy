@@ -41,8 +41,8 @@ export const SignedOut = ({
 			Long links, pinched short.
 		</h2>
 		<p className="max-w-[424px] text-base leading-normal text-dim">
-			Paste one above and it’s ready to share, no account needed. Sign in first
-			to keep your links, see how often they are opened, and change them later.
+			Paste one above and it’s ready to share, no account needed. Sign in to
+			keep your links, see how often they are opened, and change them later.
 		</p>
 		<Button onClick={onSignIn} className="mt-1.5">
 			<GoogleMark />

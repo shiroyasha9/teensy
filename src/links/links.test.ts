@@ -13,7 +13,9 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import type { Db } from "@/server/db";
 import { users } from "@/server/db/auth-schema";
 import { expiredTeensy, rateLimit, teensy, visit } from "@/server/db/schema";
+import { openIds, sealIds } from "./guest.server";
 import {
+	adoptLinks,
 	createLinks,
 	deleteAccount,
 	deleteLinks,
@@ -306,6 +308,28 @@ describe("changing links", () => {
 		await add("a", { ownerId: "you", expiresAt: new Date(Date.now() - HOUR) });
 		expect((await restoreLink(db, "me", link.id)).ok).toBe(true);
 		expect(await resolveAlias(db, "a")).toMatchObject({ url: link.url });
+	});
+});
+
+describe("links made before signing in", () => {
+	test("move to the account, and nobody else's links do", async () => {
+		const guest = await add("guest", { ownerId: null });
+		const gone = await add("gone", { ownerId: null, deletedAt: new Date() });
+		const yours = await add("yours", { ownerId: "you" });
+		const other = await add("other", { ownerId: null });
+		const ids = [guest.id, gone.id, yours.id];
+		expect(await adoptLinks(db, "me", ids)).toBe(1);
+		expect((await read(guest.id))?.ownerId).toBe("me");
+		expect((await read(gone.id))?.ownerId).toBeNull();
+		expect((await read(yours.id))?.ownerId).toBe("you");
+		expect((await read(other.id))?.ownerId).toBeNull();
+	});
+	test("are only read from a cookie that this server signed", () => {
+		const sealed = sealIds([7, 12]);
+		expect(openIds(sealed)).toEqual([7, 12]);
+		expect(openIds(sealed.replace("12", "13"))).toEqual([]);
+		expect(openIds("7.12")).toEqual([]);
+		expect(openIds(undefined)).toEqual([]);
 	});
 });
 

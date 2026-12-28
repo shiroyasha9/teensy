@@ -14,8 +14,9 @@
 		"validate": "bun run check:fix && bun run typecheck && bun run test",
 		"db:dev": "bun scripts/dev-db.ts",
 		"db:generate": "drizzle-kit generate",
-		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",
+		"db:migrate:live": "drizzle-kit migrate --config drizzle.live.config.ts",
+		"db:studio:live": "drizzle-kit studio --config drizzle.live.config.ts",
 		"postinstall": "lefthook install"
 	},
 	"dependencies": {

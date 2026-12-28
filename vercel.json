@@ -1,0 +1,5 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"framework": "tanstack-start",
+	"buildCommand": "bun scripts/preview-db.ts && bun run build"
+}

@@ -50,7 +50,7 @@ async function copyText(text: string | Promise<string>) {
 export function useLinks() {
 	const client = useQueryClient();
 	const { data: home } = useSuspenseQuery(homeQuery);
-	// Links made without an account belong to nobody, so only this tab knows them.
+	// Links made without an account are not in `home`, so only this tab can show them.
 	const [guestLinks, setGuestLinks] = useState<Link[]>([]);
 	const { user, host } = home;
 	const links = user ? home.links : guestLinks;

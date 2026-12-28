@@ -1,6 +1,6 @@
 # Teensy
 
-URL shortener at teensy.tech, built with TanStack Start, Drizzle, Better Auth and Tailwind 4. A push to `master` deploys to production through Vercel, and a push to any other branch makes a preview.
+URL shortener at teensy.tech, built with TanStack Start, Drizzle, Better Auth and Tailwind 4. A push to `master` deploys to production through Vercel, and a push to any other branch makes a preview with its own sample database.
 
 ## Run it
 
@@ -27,8 +27,10 @@ The tests in `src/links/` run the real SQL and the files in `drizzle/` on an in-
 ## Database
 
 - To change the schema, edit `src/server/db/schema.ts` and run `bun run db:generate`. It writes SQL to `drizzle/` and does not connect.
-- `db:migrate` and `db:studio` use `DATABASE_URL`. Before you run one against the live database, show the owner the command and wait for a go.
-- Outside production the app refuses a database that is not on this computer. Do not work around that.
+- `db:studio` opens the local database. `db:migrate:live` and `db:studio:live` open the live one through `LIVE_DATABASE_URL`: show the owner the command and wait for a go before you run either.
+- Each pushed branch gets its own Neon database. Before the build, `scripts/preview-db.ts` applies `drizzle/` to it and adds the sample links. "Continue with Google" signs in as the sample person there too, so you can test everything on a preview.
+- Once a branch is pushed, add a new migration instead of editing its last one: the preview has already applied that one.
+- The app refuses to start in development with a database that is not on this computer, and on a preview without `PREVIEW_DATABASE_URL`. Do not work around either.
 - The live database has five early migrations that are not in `drizzle/`. Test any change to the migration history on a copy first.
 - The live URL is a transaction pooler: no prepared statements and no session settings.
 

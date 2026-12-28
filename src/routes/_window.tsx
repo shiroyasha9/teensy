@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { announceRelease, LATEST, releaseLink } from "@/blog/latest";
+import { plural } from "@/links/format";
 import { homeQuery } from "@/links/use-links";
 import { toast } from "@/ui/toast";
 import { Window } from "@/window/window";
@@ -35,6 +36,13 @@ function Layout() {
 			history.replaceState(history.state, "", "/");
 		}
 	}, [error, claim]);
+	useEffect(() => {
+		if (data.moved) {
+			toast(
+				`Added ${plural(data.moved, "link")} you made here to your account`,
+			);
+		}
+	}, [data.moved]);
 	const announce = useEffectEvent(() =>
 		announceRelease(() => navigate(releaseLink(LATEST))),
 	);

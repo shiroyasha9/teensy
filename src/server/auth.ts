@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { db } from "./db";
-import { env } from "./env";
+import { env, hasSamples, isPreview } from "./env";
 
 export const auth = betterAuth({
 	baseURL: env.BETTER_AUTH_URL,
@@ -15,8 +15,10 @@ export const auth = betterAuth({
 	socialProviders: env.GOOGLE_ID
 		? { google: { clientId: env.GOOGLE_ID, clientSecret: env.GOOGLE_SECRET } }
 		: {},
-	// Only for the sample account of the local database.
-	emailAndPassword: { enabled: import.meta.env.DEV, disableSignUp: true },
+	// One deployment answers to the address of its branch and to its own.
+	trustedOrigins: isPreview ? [`https://${process.env.VERCEL_URL}`] : [],
+	// Only for the sample person.
+	emailAndPassword: { enabled: hasSamples, disableSignUp: true },
 	advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } },
 	plugins: [tanstackStartCookies()],
 });

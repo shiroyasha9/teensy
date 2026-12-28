@@ -3,10 +3,16 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
-import { env, host } from "@/server/env";
+import { env, hasSamples, host } from "@/server/env";
 import { giveBack, takeTry } from "@/server/rate-limit";
 import { visitorKey } from "@/server/visitor";
 import {
+	forgetGuestLinks,
+	guestLinkIds,
+	rememberGuestLinks,
+} from "./guest.server";
+import {
+	adoptLinks,
 	createLinks,
 	deleteAccount,
 	deleteLinks,
@@ -56,6 +62,16 @@ function timeZone() {
 	}
 }
 
+async function bringGuestLinks(ownerId: string) {
+	const ids = guestLinkIds();
+	if (!ids.length) {
+		return 0;
+	}
+	const moved = await adoptLinks(db, ownerId, ids);
+	forgetGuestLinks();
+	return moved;
+}
+
 export const getHome = createServerFn().handler(async () => {
 	const zone = timeZone();
 	const found = await currentUser();
@@ -67,12 +83,15 @@ export const getHome = createServerFn().handler(async () => {
 				since: found.createdAt.getTime(),
 			}
 		: null;
+	const moved = found ? await bringGuestLinks(found.id) : 0;
 	return {
 		host,
 		timeZone: zone,
 		user,
 		links: found ? await listLinks(db, found.id, zone) : [],
-		google: env.GOOGLE_ID !== "",
+		/** How many links the person made before they signed in, just now added to theirs. */
+		moved,
+		sampleSignIn: hasSamples && !env.GOOGLE_ID,
 	};
 });
 
@@ -123,6 +142,8 @@ export const create = createServerFn({ method: "POST" })
 		if (!result.ok) {
 			// One try stays used: hashing the passwords cost something.
 			await giveBack(db, key, links.length - 1);
+		} else if (!user) {
+			rememberGuestLinks(result.value.map((l) => l.id));
 		}
 		return result;
 	});

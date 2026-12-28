@@ -113,7 +113,7 @@ export function Window({
 	const navigate = useNavigate();
 	const links = useLinks();
 	const { user } = links;
-	const session = useSession(links.google);
+	const session = useSession(links.sampleSignIn);
 	const { look, change: changeLook } = useLook();
 	const phone = usePhone();
 
@@ -804,7 +804,7 @@ export function Window({
 								<Title>Long links, pinched short.</Title>
 								<p className="max-w-[34ch] text-dim">
 									Paste one above and it’s ready to share, no account needed.
-									Sign in first to keep your links.
+									Sign in to keep your links.
 								</p>
 							</div>
 						)}

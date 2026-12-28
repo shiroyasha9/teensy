@@ -316,7 +316,7 @@ export function Create({
 				<Submit
 					disabled={!!problem || !target || busy}
 					problem={problem || (refused.what === what ? refused.message : "")}
-					hint={links.user ? "" : "To change it later, sign in first."}
+					hint={links.user ? "" : "To change it later, sign in."}
 				>
 					{busy ? "Creating…" : "Create and copy"}
 				</Submit>

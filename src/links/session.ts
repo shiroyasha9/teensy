@@ -6,17 +6,20 @@ import { homeQuery } from "./use-links";
 
 const auth = createAuthClient();
 
-export function useSession(google: boolean) {
+export function useSession(sample: boolean) {
 	const client = useQueryClient();
 	const refresh = () => client.invalidateQueries(homeQuery);
 	return {
 		/** `claim` is the name of a link the person was about to make. */
 		signIn: async (claim?: string) => {
-			if (import.meta.env.DEV && !google) {
-				await auth.signIn.email({
-					email: "asha@example.com",
-					password: "teensy-sample",
-				});
+			if (sample) {
+				const answer = await auth.signIn
+					.email({ email: "asha@example.com", password: "teensy-sample" })
+					.catch(() => null);
+				if (!answer || answer.error) {
+					toast("The sample sign-in did not work. Try again");
+					return;
+				}
 				await refresh();
 				toast("Signed in as the sample person");
 				return;

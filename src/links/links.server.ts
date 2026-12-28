@@ -241,6 +241,22 @@ async function isFree(tx: Db, slug: string) {
 	return (await tx.$count(teensy, live(slug))) === 0;
 }
 
+/** Gives links that were made without an account to the person who made them. */
+export async function adoptLinks(db: Db, ownerId: string, ids: number[]) {
+	const moved = await db
+		.update(teensy)
+		.set({ ownerId })
+		.where(
+			and(
+				inArray(teensy.id, ids),
+				isNull(teensy.ownerId),
+				isNull(teensy.deletedAt),
+			),
+		)
+		.returning({ id: teensy.id });
+	return moved.length;
+}
+
 export async function deleteLinks(db: Db, ownerId: string, ids: number[]) {
 	await db
 		.update(teensy)
