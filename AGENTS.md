@@ -21,6 +21,7 @@ The tests in `src/links/` run the real SQL and the files in `drizzle/` on an in-
 - `src/server.ts` answers short links before React loads. Keep its imports small: they decide how fast a cold redirect is.
 - `src/routes/$.tsx` handles every other address: the password, expired and not found pages, and addresses of the old app.
 - `src/links/` holds the rules, queries and server functions for links. `src/window/` is the interface. `src/look/` is the theme, wallpaper, glass and snow. The pictures in `public/walls/` are frames of the shader in `silk.ts`, which moves from one to the next, `--behind` in `styles.css` holds a tiny copy of each, and `WALL_COLOR` in `look.ts` the colour of its top edge: change all four together.
+- A release note shows the wallpaper of its own cover (`wallpaperAt` in `look-provider.tsx`) without changing the visitor's choice. `ledge.tsx` is the snow that settles on the window.
 - `src/routes/_window.tsx` keeps one window open at `/` and at the release notes, so moving between them loses nothing.
 - On a phone the same markup becomes loose pieces of glass on the bare wallpaper, and the right pane a sheet that follows the finger (`src/window/sheet.ts`). The server does not know the screen, so the first paint must come from `max-phone:` classes and the phone block in `styles.css`, not from `usePhone`.
 - `pageHead` in `src/routes/-page-head.ts` gives each page its title, description and share data.
@@ -47,5 +48,7 @@ The tests in `src/links/` run the real SQL and the files in `drizzle/` on an in-
 - `GlobalVisits`, `ExpiredTeensy` and `Teensy.password` belong to the old app. They stay until the owner drops them. Lock a link only through `lockWith`: it fills `password` with noise, because the old app opens any link where that column is empty.
 - React Compiler is on, so write components without `useMemo`, `useCallback` or `memo`. It silently skips a component that breaks its rules. The `react/refs` and `react/immutability` lint errors are how you find out, so fix those instead of disabling them.
 - `behind-glass.ts` stops the `scroll` events of elements and all `transitionrun` events at the window, because the glass library would redraw everything on each frame. Code that needs one of them will not hear it.
+- The glass library redraws on each frame while a CSS animation runs on an element with glass inside, and does not notice `element.animate()`. So move glass with a CSS animation, as `src/window/glide.ts` does.
+- `fall` in `snow.tsx` and `settle` in `ledge.tsx` go to the page as text and run before the app loads, so they cannot use anything from outside themselves.
 - A `mask`, `filter`, `opacity` or `backdrop-filter` on an element cuts off the blur of all glass inside it.
 - Glass inside glass only works when the outer one is a sibling layer (`<Glass />`), not a parent with a filter.

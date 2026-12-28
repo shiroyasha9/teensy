@@ -88,13 +88,15 @@ const OpenIcon = ({
 function Row({
 	item,
 	on,
+	fresh,
 	...act
-}: { item: LinkItem | ActionItem; on: boolean } & Actions) {
+}: { item: LinkItem | ActionItem; on: boolean; fresh: boolean } & Actions) {
 	const isLink = item.kind === "link";
 	return (
 		<li
 			data-on={on}
-			className="group flex items-center rounded-xl pr-1.5 hover:bg-hover data-[on=true]:bg-on max-phone:data-[on=true]:bg-transparent"
+			data-fresh={fresh}
+			className="group flex items-center rounded-xl pr-1.5 hover:bg-hover data-[fresh=true]:animate-drop-in data-[on=true]:bg-on max-phone:data-[on=true]:bg-transparent"
 		>
 			<button
 				type="button"
@@ -146,21 +148,42 @@ export function Rows({
 	title,
 	items,
 	selected,
+	made,
 	...act
 }: {
 	title: string;
 	items: (LinkItem | ActionItem)[];
 	selected?: Item;
+	/** The links that were made a moment ago. They drop in, and what is under them makes room. */
+	made: Link[];
 } & Actions) {
 	const [whole, setWhole] = useState(false);
 	// On a phone the commands are under the links, so a long list starts with eight rows there.
 	const cut = !whole && items.length > 10;
+	const isFresh = (item: Item) =>
+		item.kind === "link" && made.some((l) => l.id === item.link.id);
 	return (
-		<section className="phone-glass max-phone:mt-3 max-phone:rounded-[28px] max-phone:p-1.5">
+		<section
+			style={{ "--fresh": made.length } as CSSProperties}
+			data-fresh={items.some(isFresh)}
+			className="phone-glass [--room:calc(var(--fresh)*44px)] max-phone:mt-3 max-phone:rounded-[28px] max-phone:p-1.5 max-phone:[--room:calc(var(--fresh)*56px)] [[data-fresh=true]~&]:animate-make-room"
+		>
 			<h2 className={HEAD}>{title}</h2>
-			<ul className={cut ? "max-phone:[&>:nth-child(n+9)]:hidden" : undefined}>
+			<ul
+				className={cn(
+					// Only the rows someone can see: there may be hundreds.
+					"[&>[data-fresh=true]~[data-fresh=false]:nth-child(-n+24)]:animate-make-room",
+					cut && "max-phone:[&>:nth-child(n+9)]:hidden",
+				)}
+			>
 				{items.map((item) => (
-					<Row key={item.key} item={item} on={item === selected} {...act} />
+					<Row
+						key={item.key}
+						item={item}
+						on={item === selected}
+						fresh={isFresh(item)}
+						{...act}
+					/>
 				))}
 			</ul>
 			{cut && (

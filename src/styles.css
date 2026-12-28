@@ -38,10 +38,79 @@
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 	--animate-pinch: pinch 340ms var(--ease-in-out);
+	--animate-glide: glide 260ms var(--ease-out);
+	--animate-tick: tick 260ms var(--ease-out);
+	--animate-refuse: refuse 380ms ease;
 
 	@keyframes appear {
 		from {
 			opacity: 0;
+		}
+	}
+	@keyframes glide {
+		from {
+			translate: var(--glide);
+		}
+	}
+	@keyframes tick {
+		from {
+			stroke-dashoffset: -23;
+		}
+	}
+	@keyframes refuse {
+		20%,
+		60% {
+			translate: -5px;
+		}
+		40%,
+		80% {
+			translate: 5px;
+		}
+	}
+	@keyframes squeeze {
+		to {
+			opacity: 0;
+			transform: scale(0.25, 0.5);
+		}
+	}
+	@keyframes squeezed {
+		from {
+			opacity: 0;
+			transform: scale(1.5, 0.8);
+		}
+	}
+	/* The hand comes from the end of the long link, pinches, and is gone. */
+	@keyframes squeezer {
+		0% {
+			opacity: 0;
+			transform: translateX(220px) scale(0.9);
+			animation-timing-function: var(--ease-in-out);
+		}
+		20% {
+			opacity: 1;
+		}
+		56% {
+			opacity: 1;
+			transform: scale(1.14, 0.78) rotate(-6deg);
+		}
+		74% {
+			opacity: 1;
+			transform: scale(0.97, 1.05);
+		}
+		100% {
+			opacity: 0;
+			transform: scale(0.94);
+		}
+	}
+	@keyframes drop-in {
+		from {
+			opacity: 0;
+			transform: translateY(-30px) scale(0.97);
+		}
+	}
+	@keyframes make-room {
+		from {
+			translate: 0 calc(var(--room) * -1);
 		}
 	}
 	@keyframes pinch {
@@ -55,6 +124,16 @@
 }
 
 @theme inline {
+	/* Inline, because each of them starts after the --wait of its own place. */
+	--animate-squeeze: squeeze 360ms var(--ease-in-out) var(--wait) both;
+	--animate-squeezed: squeezed 360ms var(--ease-in-out) var(--wait) both;
+	--animate-squeezer: squeezer 580ms var(--ease-out) var(--wait) both;
+	/* The new link drops into the list as the squeeze ends. */
+	--animate-drop-in: drop-in 420ms var(--ease-out) calc(var(--wait) + 260ms)
+		both;
+	--animate-make-room: make-room 420ms var(--ease-out) calc(var(--wait) + 260ms)
+		both;
+	--animate-arrive: appear 240ms ease calc(var(--wait) + 340ms) both;
 	--color-ink: var(--ink);
 	--color-on-ink: var(--on-ink);
 	--color-dim: var(--dim);
@@ -93,6 +172,7 @@
 	--tint-mix: 0%;
 	--glow: 16%;
 	--snow: #fff;
+	--snow-shade: #c3cfea;
 	--violet: #7c3aed;
 	--pink: #d0316d;
 	--blue: #2a6fdb;
@@ -575,6 +655,7 @@
 	*::before,
 	*::after {
 		animation-duration: 1ms !important;
+		animation-delay: 0s !important;
 		transition-duration: 1ms !important;
 	}
 }

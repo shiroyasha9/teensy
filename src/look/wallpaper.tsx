@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { loadImage } from "@/ui/load-image";
-import { showBehindGlass } from "./behind-glass";
+import { pictureReady, showBehindGlass } from "./behind-glass";
 import { type Wallpaper as Name, wallpaperUrl } from "./look";
 import type { Silk } from "./silk";
 
@@ -9,6 +9,16 @@ const loadSilk = () =>
 	matchMedia("(prefers-reduced-motion: reduce)").matches
 		? Promise.resolve(null)
 		: import("./silk").catch(() => null);
+
+/** Compiling the cloth must not hold up the start of the page. Safari has no idle callback. */
+const idle = () =>
+	new Promise<void>((resolve) => {
+		if ("requestIdleCallback" in window) {
+			requestIdleCallback(() => resolve(), { timeout: 400 });
+		} else {
+			setTimeout(resolve, 100);
+		}
+	});
 
 /** The picture behind everything. A change refolds the cloth on it, and the glass in front shows that too. */
 export function Wallpaper({ name }: { name: Name }) {
@@ -21,6 +31,11 @@ export function Wallpaper({ name }: { name: Name }) {
 
 	const changes = useRef(0);
 
+	type SilkModule = Awaited<ReturnType<typeof loadSilk>>;
+	const follow = (cloth: Silk) => {
+		showBehindGlass(cloth.pictures, true);
+		setMoving(true);
+	};
 	const rest = useEffectEvent(async () => {
 		const sharp = image.current;
 		const change = changes.current;
@@ -40,21 +55,32 @@ export function Wallpaper({ name }: { name: Name }) {
 		}
 		void rest();
 	});
-	const change = useEffectEvent(
-		(module: Awaited<ReturnType<typeof loadSilk>>) => {
-			const el = canvas.current;
-			changes.current += 1;
-			if (el && module && !silk.current) {
-				silk.current = module.hangSilk(el, picture, () => onStill());
-			}
-			if (silk.current?.moveTo(name)) {
-				showBehindGlass(silk.current.pictures, true);
-				setMoving(true);
-			}
-			setPicture(name);
-		},
-	);
-	const follow = useEffectEvent(() => {
+	const hang = useEffectEvent((module: SilkModule) => {
+		if (canvas.current && module && !silk.current) {
+			silk.current = module.hangSilk(canvas.current, picture, () => onStill());
+		}
+		return silk.current;
+	});
+	/** The page has just opened: a breeze passes behind the glass. */
+	const greet = useEffectEvent((module: SilkModule) => {
+		if (silk.current) {
+			return;
+		}
+		const cloth = hang(module);
+		if (cloth) {
+			cloth.breeze();
+			follow(cloth);
+		}
+	});
+	const change = useEffectEvent((module: SilkModule) => {
+		changes.current += 1;
+		const cloth = hang(module);
+		if (cloth?.moveTo(name)) {
+			follow(cloth);
+		}
+		setPicture(name);
+	});
+	const keepUp = useEffectEvent(() => {
 		if (name !== picture) {
 			void loadSilk().then(change);
 		} else if (!moving) {
@@ -62,7 +88,12 @@ export function Wallpaper({ name }: { name: Name }) {
 		}
 	});
 
-	useEffect(() => follow(), [name, picture]);
+	useEffect(() => {
+		void Promise.all([loadSilk(), pictureReady.then(idle)]).then(([module]) =>
+			greet(module),
+		);
+	}, []);
+	useEffect(() => keepUp(), [name, picture]);
 	useEffect(() => () => silk.current?.stop(), []);
 	return (
 		<div

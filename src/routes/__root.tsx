@@ -10,14 +10,9 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import type { CSSProperties, ReactNode } from "react";
 import { getLook } from "@/look/functions";
-import {
-	type Look,
-	readLook,
-	WALL_COLOR,
-	wallpaperOf,
-	wallpaperUrl,
-} from "@/look/look";
-import { LookProvider } from "@/look/look-provider";
+import { readLook, WALL_COLOR, wallpaperUrl } from "@/look/look";
+import { LookProvider, useLook, wallpaperAt } from "@/look/look-provider";
+import { Wallpaper } from "@/look/wallpaper";
 import { Problem } from "@/window/visitor";
 import { SITE } from "./-page-head";
 import styles from "@/styles.css?url";
@@ -27,7 +22,7 @@ export const Route = createRootRouteWithContext<{
 }>()({
 	loader: () => getLook(),
 	staleTime: Number.POSITIVE_INFINITY,
-	head: ({ loaderData }) => ({
+	head: ({ loaderData, matches }) => ({
 		meta: [
 			{ charSet: "utf-8" },
 			{
@@ -40,10 +35,6 @@ export const Route = createRootRouteWithContext<{
 			{ name: "apple-mobile-web-app-title", content: "Teensy" },
 			// Or iPhones turn every number in the name of a link into a phone call.
 			{ name: "format-detection", content: "telephone=no" },
-			{
-				name: "theme-color",
-				content: WALL_COLOR[wallpaperOf(loaderData ?? readLook())],
-			},
 			{ property: "og:site_name", content: "Teensy" },
 			{ property: "og:locale", content: "en_US" },
 			{ property: "og:image", content: `${SITE}/teensy.jpg` },
@@ -80,7 +71,10 @@ export const Route = createRootRouteWithContext<{
 				? [false, true].map((soft) => ({
 						rel: "preload",
 						as: "image",
-						href: wallpaperUrl(wallpaperOf(loaderData), soft),
+						href: wallpaperUrl(
+							wallpaperAt(matches.at(-1)?.pathname ?? "", loaderData),
+							soft,
+						),
 					}))
 				: []),
 		],
@@ -91,35 +85,43 @@ export const Route = createRootRouteWithContext<{
 
 function Root() {
 	return (
-		<Page look={Route.useLoaderData()}>
-			<Outlet />
-		</Page>
+		<LookProvider initial={Route.useLoaderData()}>
+			<Page>
+				<Outlet />
+			</Page>
+		</LookProvider>
 	);
 }
 
 function Broken() {
 	return (
-		<Page look={readLook()}>
-			<Problem />
-		</Page>
+		<LookProvider initial={readLook()}>
+			<Page>
+				<Problem />
+			</Page>
+		</LookProvider>
 	);
 }
 
-function Page({ look, children }: { look: Look; children: ReactNode }) {
+function Page({ children }: { children: ReactNode }) {
+	const { look, wallpaper } = useLook();
+	const color = WALL_COLOR[wallpaper];
 	return (
 		<html
 			lang="en"
 			data-theme={look.theme}
 			data-frost={look.frost}
-			data-wallpaper={wallpaperOf(look)}
-			style={{ "--wall": WALL_COLOR[wallpaperOf(look)] } as CSSProperties}
+			data-wallpaper={wallpaper}
+			style={{ "--wall": color } as CSSProperties}
 			suppressHydrationWarning
 		>
 			<head>
+				<meta name="theme-color" content={color} />
 				<HeadContent />
 			</head>
 			<body>
-				<LookProvider initial={look}>{children}</LookProvider>
+				<Wallpaper name={wallpaper} />
+				{children}
 				<Scripts />
 				{import.meta.env.PROD && (
 					<>

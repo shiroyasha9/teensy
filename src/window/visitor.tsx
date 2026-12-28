@@ -12,6 +12,7 @@ import { unlock } from "@/links/use-links";
 import { Glass } from "@/look/glass";
 import { Snow } from "@/look/snow";
 import { Button, buttonClass } from "@/ui/button";
+import { cn } from "@/ui/cn";
 import { Hand } from "@/ui/hand";
 import { Footer } from "./about";
 
@@ -187,7 +188,10 @@ function Locked({
 				}
 				text="Ask the person who sent you the link."
 			/>
-			<form onSubmit={send} className="mt-3.5 flex w-full gap-2">
+			<form
+				onSubmit={send}
+				className={cn("mt-3.5 flex w-full gap-2", message && "animate-refuse")}
+			>
 				<input
 					ref={input}
 					type="password"

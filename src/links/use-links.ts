@@ -38,6 +38,8 @@ async function copyText(text: string | Promise<string>) {
 		const blob = Promise.resolve(text).then(
 			(t) => new Blob([t], { type: "text/plain" }),
 		);
+		// A browser that blocks the copy never looks at the text, which may fail later.
+		blob.catch(() => null);
 		await navigator.clipboard.write([
 			new ClipboardItem({ "text/plain": blob }),
 		]);
@@ -144,14 +146,15 @@ export function useLinks() {
 			}
 			const [link] = result.value;
 			setLinks((all) => [...result.value, ...all]);
-			toast(
-				(await copied)
-					? `Created and copied ${short(draft.alias)}`
-					: `Created ${short(draft.alias)}`,
+			void copied.then((done) =>
+				toast(
+					done
+						? `Created and copied ${short(draft.alias)}`
+						: `Created ${short(draft.alias)}`,
+				),
 			);
 			return { ok: true as const, link };
 		},
-		/** Gives back the first of them. */
 		async createMany(urls: string[]) {
 			const { result, copied } = await sendAndCopy(
 				urls.map((url) => ({ url })),
@@ -162,16 +165,18 @@ export function useLinks() {
 			}
 			const made = new Set(result.value.map((l) => l.id));
 			setLinks((all) => [...result.value, ...all]);
-			toast(
-				`${(await copied) ? "Created and copied" : "Created"} ${plural(made.size, "link")}`,
-				user
-					? () => {
-							setLinks((all) => all.filter((l) => !made.has(l.id)));
-							remove({ data: [...made] }).catch(refresh);
-						}
-					: undefined,
+			void copied.then((done) =>
+				toast(
+					`${done ? "Created and copied" : "Created"} ${plural(made.size, "link")}`,
+					user
+						? () => {
+								setLinks((all) => all.filter((l) => !made.has(l.id)));
+								remove({ data: [...made] }).catch(refresh);
+							}
+						: undefined,
+				),
 			);
-			return result.value[0] ?? null;
+			return result.value;
 		},
 		async update(link: Link, change: Omit<LinkChange, "id">) {
 			const result = await update({ data: { id: link.id, ...change } }).catch(

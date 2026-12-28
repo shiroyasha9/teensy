@@ -1,5 +1,6 @@
 import { ScriptOnce } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
+import type { LedgeCanvas } from "./ledge";
 import { snows } from "./look";
 import { useLook } from "./look-provider";
 
@@ -37,13 +38,15 @@ function fall(canvas: SnowCanvas) {
 	const flakes: ReturnType<typeof newFlake>[] = [];
 	let frame = 0;
 	let last = 0;
+	const sway = (f: (typeof flakes)[number]) =>
+		Math.sin(last / 1400 + f.sway) * 12;
 	const paint = () => {
 		pen.clearRect(0, 0, innerWidth, innerHeight);
 		for (const f of flakes) {
 			pen.globalAlpha = 0.3 + f.size / 5;
 			pen.beginPath();
 			pen.arc(
-				f.x * innerWidth + Math.sin(last / 1400 + f.sway) * 12,
+				f.x * innerWidth + sway(f),
 				f.y * innerHeight,
 				f.size,
 				0,
@@ -76,9 +79,18 @@ function fall(canvas: SnowCanvas) {
 		// A tab that was hidden must not make the snow jump.
 		const passed = Math.min(0.05, (now - last) / 1000);
 		last = now;
+		const ledge = document.querySelector<LedgeCanvas>("[data-ledge]");
+		const edge = ledge?.edge?.();
 		for (const f of flakes) {
+			const before = f.y * innerHeight;
 			f.y += (f.fall * passed) / innerHeight;
-			if (f.y > 1.01) {
+			// The rest of them fall behind the window.
+			const caught =
+				edge !== undefined &&
+				before < edge &&
+				f.y * innerHeight >= edge &&
+				ledge?.land?.(f.x * innerWidth + sway(f), f.size);
+			if (caught || f.y > 1.01) {
 				f.y = -0.01;
 				f.x = Math.random();
 			}

@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { announceRelease, LATEST, releaseLink } from "@/blog/latest";
+import { notesAt } from "@/blog/releases";
 import { homeQuery } from "@/links/use-links";
 import { toast } from "@/ui/toast";
 import { Window } from "@/window/window";
@@ -24,8 +25,7 @@ function Layout() {
 	const navigate = useNavigate();
 	// The address changes at once, the params only after the release has loaded.
 	const notes = useLocation({
-		select: ({ pathname }) =>
-			pathname.match(/^\/blogs(?:\/releases\/([^/]+))?\/?$/),
+		select: ({ pathname }) => notesAt(pathname),
 	});
 	useEffect(() => {
 		if (error) {
@@ -49,11 +49,7 @@ function Layout() {
 	);
 	useEffect(() => announce(), []);
 	return (
-		<Window
-			key={data.user?.email ?? ""}
-			claim={claim}
-			notes={notes && { version: notes[1] }}
-		>
+		<Window key={data.user?.email ?? ""} claim={claim} notes={notes}>
 			<Outlet />
 		</Window>
 	);

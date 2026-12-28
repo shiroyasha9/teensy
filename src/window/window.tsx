@@ -14,6 +14,7 @@ import {
 	X,
 } from "lucide-react";
 import {
+	type CSSProperties,
 	type ReactNode,
 	useEffect,
 	useEffectEvent,
@@ -36,6 +37,7 @@ import { aliasProblem, asLink, readInput } from "@/links/rules";
 import { useSession } from "@/links/session";
 import { type Link, useLinks } from "@/links/use-links";
 import { Glass } from "@/look/glass";
+import { Ledge, shakeSnow } from "@/look/ledge";
 import { useLook } from "@/look/look-provider";
 import { Snow } from "@/look/snow";
 import { Avatar } from "@/ui/avatar";
@@ -57,6 +59,7 @@ import {
 	WAYS,
 } from "./commands";
 import { Detail } from "./detail";
+import { useGlide } from "./glide";
 import { Create, type CreateHandle, CreateMany, Edit } from "./link-form";
 import { Menu, type MenuAction } from "./menu";
 import { Greeting, PasteButton, readClipboard } from "./phone";
@@ -146,6 +149,8 @@ export function Window({
 	const [menu, setMenu] = useState<"account" | "actions" | null>(null);
 	const [signingIn, setSigningIn] = useState(false);
 	const [pinch, setPinch] = useState(false);
+	/** The links that were made a moment ago. */
+	const [made, setMade] = useState<Link[]>([]);
 	const input = useRef<HTMLInputElement>(null);
 	const list = useRef<HTMLDivElement>(null);
 	const pane = useRef<HTMLElement>(null);
@@ -385,6 +390,7 @@ export function Window({
 			void readNote();
 		}
 	};
+	const beforeGap = useGlide(list, all);
 	const leaveSheet = useSheet(pane, shade, paneFirst, closeSheet);
 
 	const pick = (next: Item | undefined) => {
@@ -421,24 +427,30 @@ export function Window({
 	};
 	const remove = (target: Link) =>
 		leaveSheet(() => {
+			beforeGap();
 			links.remove(target);
 			setSelectedKey((items[at + 1] ?? items[at - 1])?.key ?? "");
 			closeSheet();
 		});
-	const party = () => {
-		setPinch(true);
-		setTimeout(() => setPinch(false), 400);
-		if (pane.current) {
-			confetti(isPhone() ? document.body : pane.current);
-		}
-	};
-	const celebrate = (made: Link) => {
+	// On a phone the sheet has to be there first.
+	const wait = phone ? 320 : 120;
+	/** The hand squeezes the long link, the snow falls off the window, and then there is confetti. */
+	const celebrate = (fresh: Link[]) => {
 		home();
-		setSelectedKey(`link:${made.id}`);
-		party();
+		setSelectedKey(`link:${fresh[0]?.id}`);
+		setMade(fresh);
+		setPinch(true);
+		shakeSnow();
+		setTimeout(() => setPinch(false), 400);
+		setTimeout(() => {
+			if (pane.current) {
+				confetti(pane.current);
+			}
+		}, wait + 300);
+		setTimeout(() => setMade((now) => (now === fresh ? [] : now)), wait + 1000);
 	};
-	const created = (made: Link) => {
-		celebrate(made);
+	const created = (fresh: Link) => {
+		celebrate([fresh]);
 		if (phone) {
 			setInPane(true);
 		}
@@ -754,7 +766,13 @@ export function Window({
 					}}
 				/>
 			) : (
-				<Detail key={item.key} link={item.link} links={links} onEdit={edit} />
+				<Detail
+					key={item.key}
+					link={item.link}
+					links={links}
+					fresh={made.some((l) => l.id === item.link.id)}
+					onEdit={edit}
+				/>
 			);
 		}
 		if (item.kind === "release") {
@@ -822,7 +840,10 @@ export function Window({
 	const tab = reading ? "notes" : about;
 	const today = all.reduce((n, l) => n + (l.days.at(-1) ?? 0), 0);
 	return (
-		<main className="relative flex min-h-dvh flex-col items-center justify-center gap-3.5 p-6 max-phone:block max-phone:h-dvh max-phone:min-h-0 max-phone:overflow-clip max-phone:p-0">
+		<main
+			style={{ "--wait": `${wait}ms` } as CSSProperties}
+			className="relative flex min-h-dvh flex-col items-center justify-center gap-3.5 p-6 max-phone:block max-phone:h-dvh max-phone:min-h-0 max-phone:overflow-clip max-phone:p-0"
+		>
 			<Snow still={covered} />
 			<h1 className="sr-only">Teensy</h1>
 			<p className="sr-only" aria-live="polite">
@@ -833,6 +854,7 @@ export function Window({
 				className="glass-window glass-edge group/window relative isolate flex h-[min(700px,calc(100dvh-106px))] w-[min(1060px,100%)] flex-col rounded-[26px] max-phone:h-full max-phone:w-full max-phone:rounded-none max-phone:shadow-none max-phone:after:hidden"
 			>
 				<Glass kind="window" off={phone} />
+				<Ledge />
 				<Greeting pinch={pinch} today={user ? today : undefined} />
 				<div
 					inert={covered}
@@ -940,6 +962,7 @@ export function Window({
 								title={title}
 								items={x}
 								selected={item}
+								made={made}
 								links={links}
 								onPick={click}
 								onRun={run}

@@ -17,6 +17,18 @@ export const releasePath = (version: string) => `/blogs/releases/${version}`;
 export const findRelease = (version: string) =>
 	releases.find((r) => r.version === version);
 
+/** The version in an address of the release notes, or an empty object for the list of them. */
+export const notesAt = (pathname: string) => {
+	const found = pathname.match(/^\/blogs(?:\/releases\/([^/]+))?\/?$/);
+	return found && { version: found[1] };
+};
+
+/** The release that is open at an address. The list of them opens the newest. */
+export const releaseAt = (pathname: string) => {
+	const notes = notesAt(pathname);
+	return notes ? findRelease(notes.version ?? releases[0].version) : undefined;
+};
+
 /** Newest first. The texts are in releases/, apart from this list, so that only their own page loads them. */
 export const releases: [Release, ...Release[]] = [
 	{

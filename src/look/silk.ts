@@ -108,6 +108,9 @@ const foldsOf = (name: Wallpaper) => {
 const PERIODS = [CIRCLE, CIRCLE, CIRCLE, CIRCLE / 2];
 
 const DYE_MS = 1300;
+/** How far a breeze pushes each of the folds, and for how long. */
+const BREEZE = [1.05, 0.75, 1.15, 0.6, -0.06, 0.1];
+const BREEZE_MS = 520;
 const STIFFNESS = 26;
 /** The least that keeps a fold from swinging past its goal. */
 const DRAG = 2 * Math.sqrt(STIFFNESS);
@@ -142,6 +145,7 @@ export function hangSilk(
 	let dyes: { colors: number[]; since: number }[] = [];
 	let frame = 0;
 	let before = 0;
+	let breeze = 0;
 
 	const fit = () => {
 		const scale = Math.min(1, MOST_PIXELS / Math.max(innerWidth, innerHeight));
@@ -182,6 +186,25 @@ export function hangSilk(
 			onStill();
 		}
 	};
+	/** Sends the folds to where they lie on a wallpaper, or off it by some amount. */
+	const fold = (name: Wallpaper, off: number[] = []) => {
+		clearTimeout(breeze);
+		for (const [i, to] of foldsOf(name).entries()) {
+			const [one, period] = [folds[i], PERIODS[i]];
+			if (one) {
+				// The short way round, so that the folds slide and do not race.
+				const turns = period ? Math.round((to - one.at) / period) : 0;
+				one.to = to - turns * (period ?? 0) + (off[i] ?? 0);
+			}
+		}
+	};
+	const go = () => {
+		if (!frame) {
+			fit();
+			before = performance.now();
+			draw(before);
+		}
+	};
 	return {
 		/** What the cloth is drawn on. */
 		pictures: { sharp: canvas, soft },
@@ -190,27 +213,22 @@ export function hangSilk(
 			if (canvas.getContext("webgl2")?.isContextLost()) {
 				return false;
 			}
-			for (const [i, to] of foldsOf(name).entries()) {
-				const [fold, period] = [folds[i], PERIODS[i]];
-				if (fold) {
-					// The short way round, so that the folds slide and do not race.
-					const turns = period ? Math.round((to - fold.at) / period) : 0;
-					fold.to = to - turns * (period ?? 0);
-				}
-			}
-			const now = performance.now();
+			fold(name);
 			if (dyes.length === DYES) {
 				base = dyes.shift()?.colors ?? base;
 			}
-			dyes.push({ colors: colorsOf(name), since: now });
-			if (!frame) {
-				fit();
-				before = now;
-				draw(now);
-			}
+			dyes.push({ colors: colorsOf(name), since: performance.now() });
+			go();
 			return true;
 		},
+		/** Moves the folds once, and lets them come back to rest. Only for a cloth that hangs still. */
+		breeze() {
+			fold(start, BREEZE);
+			breeze = window.setTimeout(() => fold(start), BREEZE_MS);
+			go();
+		},
 		stop() {
+			clearTimeout(breeze);
 			cancelAnimationFrame(frame);
 			frame = 0;
 		},

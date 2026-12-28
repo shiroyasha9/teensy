@@ -13,7 +13,9 @@ import { safeDestination } from "@/links/rules";
 import type { Link, Links } from "@/links/use-links";
 import { Bars } from "@/ui/bars";
 import { Button } from "@/ui/button";
+import { cn } from "@/ui/cn";
 import { brandOf, Favicon } from "@/ui/favicon";
+import { Hand } from "@/ui/hand";
 import { Qr } from "@/ui/qr";
 import { toast } from "@/ui/toast";
 import { usePhone } from "@/ui/use-phone";
@@ -60,7 +62,25 @@ function Stopped({ link, links, onEdit }: Props) {
 	);
 }
 
-export function Detail({ link, links, onEdit }: Props) {
+/** The address someone pasted, squeezed into the short one by the hand. */
+const Squeeze = ({ url }: { url: string }) => (
+	<div aria-hidden="true" className="pointer-events-none absolute top-0 left-0">
+		<Title className="origin-[60px_50%] animate-squeeze font-normal whitespace-nowrap text-dim">
+			{pretty(url)}
+		</Title>
+		<Hand className="absolute -top-3 left-[268px] size-14 max-w-none animate-squeezer" />
+	</div>
+);
+
+export function Detail({
+	link,
+	links,
+	fresh,
+	onEdit,
+}: Props & {
+	/** It was made a moment ago. */
+	fresh: boolean;
+}) {
 	const phone = usePhone();
 	return (
 		<div
@@ -68,10 +88,16 @@ export function Detail({ link, links, onEdit }: Props) {
 			className="contents"
 		>
 			<div aria-hidden="true" className="tint-glow" />
-			<header className="flex flex-wrap items-start justify-between gap-4 max-phone:flex-col">
+			<header className="relative flex flex-wrap items-start justify-between gap-4 max-phone:flex-col">
 				{/* As wide as the longest word of the name, so the buttons go under it before it breaks. */}
 				<div className="min-w-0 flex-[1_1_min-content] max-phone:w-full max-phone:flex-none">
-					<Title host={links.host}>{link.alias}</Title>
+					{fresh && <Squeeze url={link.url} />}
+					<Title
+						host={links.host}
+						className={cn(fresh && "origin-left animate-squeezed")}
+					>
+						{link.alias}
+					</Title>
 					<p className="mt-2 flex w-0 min-w-full items-center gap-2 text-dim">
 						<Favicon url={link.url} className="size-4" />
 						<a
@@ -84,7 +110,9 @@ export function Detail({ link, links, onEdit }: Props) {
 						</a>
 					</p>
 				</div>
-				<div className="flex flex-none gap-2.5">
+				<div
+					className={cn("flex flex-none gap-2.5", fresh && "animate-arrive")}
+				>
 					{links.user && (
 						<Button look="quiet" className="h-9 gap-2 px-3.5" onClick={onEdit}>
 							<Pencil size={14} strokeWidth={2.2} />

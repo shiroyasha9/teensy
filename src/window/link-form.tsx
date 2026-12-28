@@ -505,7 +505,7 @@ export function CreateMany({
 }: {
 	urls: string[];
 	links: Links;
-	onDone: (first: Link) => void;
+	onDone: (made: Link[]) => void;
 	ref?: Ref<CreateHandle>;
 }) {
 	const [busy, setBusy] = useState(false);
@@ -514,10 +514,10 @@ export function CreateMany({
 			return;
 		}
 		setBusy(true);
-		const first = await links.createMany(urls);
+		const made = await links.createMany(urls);
 		setBusy(false);
-		if (first) {
-			onDone(first);
+		if (made) {
+			onDone(made);
 		}
 	};
 	useImperativeHandle(ref, () => ({ save, focus: () => undefined }));

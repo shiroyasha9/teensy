@@ -1,15 +1,18 @@
+import { useLocation } from "@tanstack/react-router";
 import { createContext, type ReactNode, use, useState } from "react";
+import { releaseAt } from "@/blog/releases";
 import {
 	LOOK_COOKIE,
 	type Look,
-	WALL_COLOR,
+	type Wallpaper,
 	wallpaperOf,
 	writeLook,
 } from "./look";
-import { Wallpaper } from "./wallpaper";
 
 const LookContext = createContext<{
 	look: Look;
+	/** What hangs behind the page now. */
+	wallpaper: Wallpaper;
 	change: (part: Partial<Look>) => void;
 } | null>(null);
 
@@ -21,9 +24,13 @@ export function useLook() {
 	return value;
 }
 
+/** A release note shows its own wallpaper, whatever someone picked. */
+export const wallpaperAt = (pathname: string, look: Look) =>
+	releaseAt(pathname)?.cover ?? wallpaperOf(look);
+
 const YEAR = 31_536_000;
 
-/** Draws the wallpaper and shares the chosen look. The cookie lets the server send the right look with the page. */
+/** Shares the chosen look. The cookie lets the server send the right look with the page. */
 export function LookProvider({
 	initial,
 	children,
@@ -32,27 +39,16 @@ export function LookProvider({
 	children: ReactNode;
 }) {
 	const [look, setLook] = useState(initial);
+	const wallpaper = useLocation({
+		select: ({ pathname }) => wallpaperAt(pathname, look),
+	});
 	const change = (part: Partial<Look>) => {
 		const next = { ...look, ...part };
 		setLook(next);
-		const wallpaper = wallpaperOf(next);
-		const page = document.documentElement;
-		Object.assign(page.dataset, {
-			theme: next.theme,
-			frost: next.frost,
-			wallpaper,
-		});
-		page.style.setProperty("--wall", WALL_COLOR[wallpaper]);
-		document
-			.querySelector("meta[name=theme-color]")
-			?.setAttribute("content", WALL_COLOR[wallpaper]);
 		// oxlint-disable-next-line unicorn/no-document-cookie -- the Cookie Store API is missing in Firefox
 		document.cookie = `${LOOK_COOKIE}=${writeLook(next)};path=/;max-age=${YEAR};samesite=lax`;
 	};
 	return (
-		<LookContext value={{ look, change }}>
-			<Wallpaper name={wallpaperOf(look)} />
-			{children}
-		</LookContext>
+		<LookContext value={{ look, wallpaper, change }}>{children}</LookContext>
 	);
 }
