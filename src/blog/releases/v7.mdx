@@ -1,33 +1,49 @@
-Looking for the changelog for Teensy v6? Check out the previous [release notes](/blogs/releases/v6).
+import { Shot, Since } from "../figure";
+import home from "../shots/v7-form.webp";
+import { BuildRace, Detour, Morning, Tombstone } from "../v7";
 
-Hello!
+Yesterday, Next.js published a fix for a security problem, [CVE-2025-66478](https://nextjs.org/blog/CVE-2025-66478). This morning at 06:18, Teensy had it.
 
-We are excited to announce Teensy v7! This release is packed with major updates to our core technology stack, ensuring Teensy remains fast, secure, and modern.
+I could have stopped there. But the last commit before that one was from February, so a lot more was due.
 
-## Next.js 16
+<Morning />
 
-Teensy has been updated to Next.js 16. This is a significant update that includes:
+## 08:00, a new way to sign in
 
-- **Security**: Resolves [CVE-2025-66478](https://nextjs.org/blog/CVE-2025-66478).
-- **Stable React Compiler**: Enabled by default for optimized rendering.
-- **Turbopack**: Delivering crazy fast build times (3m -> 50s).
-- **Node Runtime**: The workaround of calling `/api/url` in the middleware is no longer needed, as the proxy (RIP middleware 😭) file now runs on Node Runtime.
+Teensy used Auth.js to sign you in. The team behind [Better Auth](https://www.better-auth.com) looks after Auth.js now, and recommends Better Auth for new projects. So I moved. You will not notice: your account and your links are the same.
 
-## Tailwind CSS v4
+Tailwind went to version 4 at the same time, and its 96-line config file went in the bin.
 
-We've upgraded to Tailwind CSS v4 - a long time overdue.
+## 08:21, Next.js 16
 
-## Better Auth
+<Tombstone width={122} tilt={5} className="side" />
 
-As Next Auth (Auth.js) was acquired by Better Auth, it no longer receives regular updates. As such, we have migrated our authentication system to [Better Auth](https://www.better-auth.com/), providing a much streamlined experience. Nothing changes for you, the user - your account and teensies all are retained!
+This one has a victim. `middleware.ts` had been in Teensy since the second day of the project, in July 2022. It looked at each short link before anything else did. But it could not talk to the database, so it had to call Teensy's own API and ask.
 
-## General Maintenance
+Its replacement is `proxy.ts`, which runs on Node and can ask the database itself.
 
-We've also performed general maintenance to keep the codebase healthy:
+<Detour />
 
-- Updated **Biome** to the latest version.
-- Updated **Drizzle** and other packages to their respective latest versions.
+I had tried to get rid of that detour before, on 1 May 2024. That attempt went in at 00:31 and came out again at 00:49.
 
-Enjoy the new and improved Teensy!
+Next.js 16 also builds with Turbopack:
 
-The Teensy Team
+<BuildRace />
+
+The React Compiler, which Teensy has used as an experiment since last year, is now a stable part of Next.js.
+
+<Since>
+	Added later: version 8 does not use Next.js, so `proxy.ts` is gone as well.
+</Since>
+
+## What you can see
+
+If you have not been here since [version 6](/blogs/releases/v6), the home page is different too. It has a new theme, a header with icons, and a menu with the other tools.
+
+<Shot
+	src={home}
+	alt="The home page of version 7 in dark mode: the header with a Tools menu, a form for a long link, and snow falling over it."
+	width={1440}
+	height={894}
+	caption="teensy.tech in December 2026. The snow arrived on 23 December 2025, so it missed this post by 19 days."
+/>

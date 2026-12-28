@@ -24,7 +24,7 @@ export const releases: [Release, ...Release[]] = [
 	},
 	{
 		version: "v7",
-		subtitle: "Better than ever 🚀",
+		subtitle: "A security fix, then everything else",
 		date: "2025-12-04",
 		changelog:
 			"https://github.com/shiroyasha9/teensy/compare/teensy@6...teensy@7",
@@ -32,7 +32,7 @@ export const releases: [Release, ...Release[]] = [
 	},
 	{
 		version: "v6",
-		subtitle: "Making it even faster 🚀",
+		subtitle: "Quicker to wake up",
 		date: "2024-04-30",
 		changelog:
 			"https://github.com/shiroyasha9/teensy/compare/teensy@5...teensy@6",
@@ -40,7 +40,7 @@ export const releases: [Release, ...Release[]] = [
 	},
 	{
 		version: "v5",
-		subtitle: "Beyond Shortening Links 🚀",
+		subtitle: "Short links learn a new trick",
 		date: "2023-11-05",
 		changelog:
 			"https://github.com/shiroyasha9/teensy/compare/teensy@4.1...teensy@5",
