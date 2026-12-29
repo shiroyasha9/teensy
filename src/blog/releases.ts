@@ -23,6 +23,13 @@ export const notesAt = (pathname: string) => {
 	return found && { version: found[1] };
 };
 
+export const noteSearch = (
+	search: Record<string, unknown>,
+): { full?: true } => ({
+	/** Over the whole window, to read. */
+	full: search.full === true || undefined,
+});
+
 /** The release that is open at an address. The list of them opens the newest. */
 export const releaseAt = (pathname: string) => {
 	const notes = notesAt(pathname);

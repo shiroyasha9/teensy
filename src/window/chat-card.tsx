@@ -6,7 +6,6 @@ import { Button } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { shrinkPicture } from "@/ui/shrink-picture";
 import { Fold } from "./fold";
-import { GoogleMark } from "./welcome";
 
 const NAME = "Preview in chats";
 export const NO_CARD: Card = { title: "", text: "", picture: null };
@@ -204,10 +203,7 @@ export function ChatCard({
 						Sign in to choose the title, text and picture that WhatsApp, Slack
 						and others show for your link. It’s free.
 					</p>
-					<Button onClick={onSignIn}>
-						<GoogleMark />
-						Sign in
-					</Button>
+					<Button onClick={onSignIn}>Sign in</Button>
 				</div>
 			) : (
 				<Editor card={card ?? NO_CARD} onChange={onChange} site={site} />

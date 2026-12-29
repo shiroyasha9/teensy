@@ -72,7 +72,10 @@ export const About = () => (
 			<Fact name="Saved when a link is opened">
 				The time, not who opened it
 			</Fact>
-			<Fact name="Saved when you sign in">Your name, email and photo</Fact>
+			<Fact name="Saved when you use Google">Your name, email and photo</Fact>
+			<Fact name="Saved when you use a username">
+				Your username, and your password in scrambled form
+			</Fact>
 		</dl>
 	</>
 );

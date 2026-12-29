@@ -158,7 +158,7 @@ describe("a link with a password", () => {
 		await add("old", { password: "hunter22" });
 		await createLinks(db, {
 			links: [
-				{ url: "https://secret.com", alias: "new", password: "hunter22" },
+				{ url: "https://secret.com", alias: "fresh", password: "hunter22" },
 			],
 			ownerId: "me",
 			host,
@@ -167,7 +167,7 @@ describe("a link with a password", () => {
 			kind: "locked",
 			card: null,
 		});
-		expect(await resolveAlias(db, "new", null)).toEqual({
+		expect(await resolveAlias(db, "fresh", null)).toEqual({
 			kind: "locked",
 			card: null,
 		});

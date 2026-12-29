@@ -4,10 +4,13 @@ import { z } from "zod";
 import { canAddDomains } from "@/domains/dns.server";
 import { listDomains, releaseAll } from "@/domains/domains.server";
 import { knownSite } from "@/domains/site.server";
+import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { env, hasSamples, host } from "@/server/env";
 import { giveBack, takeTry } from "@/server/rate-limit";
+import { NO_ADDRESS } from "@/server/username";
 import { visitorKey } from "@/server/visitor";
+import { savePassword, waysIn } from "@/server/ways-in";
 import {
 	forgetGuestLinks,
 	guestLinkIds,
@@ -28,7 +31,7 @@ import {
 	restoreLink,
 	updateLink,
 } from "./links.server";
-import { currentUser, SIGNED_OUT } from "./person.server";
+import { currentSession, currentUser, SIGNED_OUT } from "./person.server";
 import {
 	MAX_AT_ONCE,
 	MAX_CARD_TEXT,
@@ -42,9 +45,15 @@ import { unlockLink } from "./unlock.server";
 export type { Card, CardChange, Link, LinkChange, NewLink };
 export type User = {
 	name: string;
-	email: string;
+	/** What they sign in with: the address of their Google account, or the username. */
+	handle: string;
 	image: string | null;
 	since: number;
+	username: string | null;
+	google: boolean;
+	password: boolean;
+	/** When this session began. */
+	signedInAt: number;
 };
 
 const CREATE_LIMIT = { person: 200, guest: 20, minutes: 60 };
@@ -83,22 +92,30 @@ async function bringGuestLinks(ownerId: string) {
 export type Home = Awaited<ReturnType<typeof getHome>>;
 export const getHome = createServerFn().handler(async () => {
 	const zone = timeZone();
-	const found = await currentUser();
-	const user: User | null = found
-		? {
-				name: found.name,
-				email: found.email,
-				image: found.image ?? null,
-				since: found.createdAt.getTime(),
-			}
-		: null;
+	const session = await currentSession();
+	const found = session?.user;
 	const moved = found ? await bringGuestLinks(found.id) : 0;
-	const [links, domains] = found
+	const [links, domains, ways] = found
 		? await Promise.all([
 				listLinks(db, found.id, zone),
 				canAddDomains ? listDomains(db, found.id) : [],
+				waysIn(db, found.id),
 			])
-		: [[], []];
+		: [[], [], null];
+	const user: User | null =
+		session && ways
+			? {
+					name: session.user.name,
+					handle: session.user.email.endsWith(NO_ADDRESS)
+						? `@${session.user.username}`
+						: session.user.email,
+					image: session.user.image || null,
+					since: session.user.createdAt.getTime(),
+					username: session.user.username ?? null,
+					...ways,
+					signedInAt: session.session.createdAt.getTime(),
+				}
+			: null;
 	return {
 		host,
 		timeZone: zone,
@@ -223,6 +240,19 @@ export const removeAccount = createServerFn({ method: "POST" }).handler(
 		await deleteAccount(db, ownerId);
 	},
 );
+
+export const changePassword = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			username: z.string().max(100).optional(),
+			current: password.optional(),
+			password,
+		}),
+	)
+	.handler(async ({ data }) => {
+		const session = await currentSession();
+		return session ? savePassword(db, auth, session, data) : SIGNED_OUT;
+	});
 
 export const unlock = createServerFn({ method: "POST" })
 	.validator(z.object({ slug: z.string(), password, query: z.string() }))

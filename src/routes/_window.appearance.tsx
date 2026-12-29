@@ -17,5 +17,4 @@ export const Route = createFileRoute("/_window/appearance")({
 			path: LOOK_PATH,
 		}),
 	// The window shows the settings itself.
-	component: () => null,
 });

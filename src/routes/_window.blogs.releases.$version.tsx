@@ -1,9 +1,10 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ReleaseNote } from "@/blog/release-note";
-import { findRelease, releasePath } from "@/blog/releases";
+import { findRelease, noteSearch, releasePath } from "@/blog/releases";
 import { pageHead } from "./-page-head";
 
 export const Route = createFileRoute("/_window/blogs/releases/$version")({
+	validateSearch: noteSearch,
 	beforeLoad: ({ params }) => {
 		if (!findRelease(params.version)) {
 			throw redirect({ to: "/blogs" });

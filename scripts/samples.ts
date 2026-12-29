@@ -17,13 +17,12 @@ export const addSamples = (db: PgDatabase<PgQueryResultHKT>) =>
 			emailVerified: true,
 			createdAt: new Date("2023-03-04"),
 		});
-		// Signs in the sample person where there are no Google keys: locally and on previews.
+		// As if they had signed in with Google. The button does it without Google, locally and on previews.
 		await tx.insert(accounts).values({
 			id: "sample-account",
 			accountId: "sample-user",
-			providerId: "credential",
+			providerId: "google",
 			userId: "sample-user",
-			password: await hashPassword("teensy-sample"),
 		});
 		const [own] = await tx
 			.insert(domain)

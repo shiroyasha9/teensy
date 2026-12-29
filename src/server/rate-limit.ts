@@ -1,3 +1,4 @@
+import { waitUntil } from "@vercel/functions";
 import { eq, lt, sql } from "drizzle-orm";
 import type { Db } from "./db";
 import { rateLimit } from "./db/schema";
@@ -27,7 +28,8 @@ export async function takeTry(
 		.returning({ count: rateLimit.count });
 	const count = row?.count ?? cost;
 	if (count === cost) {
-		await dropOldTries(db);
+		// Nobody has to wait for this, and the next one tries again.
+		waitUntil(dropOldTries(db).catch(() => null));
 	}
 	return Math.max(-1, limit - count);
 }

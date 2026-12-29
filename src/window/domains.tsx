@@ -1,3 +1,4 @@
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Check, ChevronDown, Copy } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import {
@@ -18,6 +19,7 @@ import { Confirm } from "./confirm";
 import { NOT_FULL } from "./link-form";
 import { Field, TextBox } from "./text-box";
 import { Title } from "./title";
+import { IN_PLACE } from "./use-address";
 
 type Actions = ReturnType<typeof useDomains>;
 
@@ -257,9 +259,16 @@ export function Domains({ links }: { links: Links }) {
 	const [typed, setTyped] = useState("");
 	const [message, setMessage] = useState("");
 	const [busy, setBusy] = useState(false);
-	const [openId, setOpenId] = useState(
-		() => links.domains.find((d) => !d.verified)?.id,
-	);
+	const navigate = useNavigate();
+	const { open } = useSearch({ strict: false });
+	const shown = open ?? links.domains.find((d) => !d.verified)?.name;
+	/** Shows the settings of one domain, or of none. */
+	const setOpen = (name: string) =>
+		navigate({
+			to: "/domains",
+			search: { open: name },
+			...IN_PLACE,
+		});
 	const add = async (e: FormEvent) => {
 		e.preventDefault();
 		setBusy(true);
@@ -268,7 +277,7 @@ export function Domains({ links }: { links: Links }) {
 		setMessage(result.ok ? "" : result.message);
 		if (result.ok) {
 			setTyped("");
-			setOpenId(result.value.id);
+			void setOpen(result.value.name);
 		}
 	};
 	return (
@@ -289,10 +298,8 @@ export function Domains({ links }: { links: Links }) {
 							domain={domain}
 							domains={domains}
 							inUse={links.links.filter((l) => l.domain === domain.name).length}
-							open={openId === domain.id}
-							onToggle={() =>
-								setOpenId(openId === domain.id ? undefined : domain.id)
-							}
+							open={shown === domain.name}
+							onToggle={() => setOpen(shown === domain.name ? "" : domain.name)}
 						/>
 					))}
 				</ul>

@@ -290,7 +290,7 @@ const Form = ({
 	/>
 );
 
-const Submit = ({
+export const Submit = ({
 	children,
 	disabled,
 	problem,

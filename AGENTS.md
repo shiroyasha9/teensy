@@ -8,7 +8,7 @@ URL shortener at teensy.tech, built with TanStack Start, Drizzle, Better Auth an
 2. `bun run db:dev` starts a throwaway Postgres in `.data` with sample links. Keep it running.
 3. `bun run dev`, then open http://localhost:3000.
 
-No `.env` is needed. Without Google keys, "Sign in with Google" signs in as the sample person. The locked sample links open with the password `teensy`.
+No `.env` is needed. Without Google keys, "Sign in with Google" signs in as the sample person, and a username with a password makes more accounts. The locked sample links open with the password `teensy`.
 
 ## Check your work
 
@@ -25,6 +25,8 @@ The tests in `src/links/` run the real SQL and the files in `drizzle/` on an in-
 - `src/window/` is the interface. `src/look/` is the theme, wallpaper, glass and snow. The pictures in `public/walls/` are frames of the shader in `silk.ts`, which moves from one to the next. A page opens on the `-start` picture, where the folds lie back by `BACK`, and they glide from there to the wallpaper itself. `--behind` in `styles.css` holds a tiny copy of each start picture, and `WALL_COLOR` in `look.ts` the colour of the top edge of the wallpaper itself: change all four together.
 - A release note shows the wallpaper of its own cover (`wallpaperAt` in `look-provider.tsx`) without changing the visitor's choice. `ledge.tsx` is the snow that settles on the window.
 - `src/routes/_window.tsx` keeps one window open at `/`, `/appearance` and the release notes, so moving between them loses nothing. `/appearance?look=` shows a look that someone shared, and changes the visitor's own only when they keep it.
+- Every view has an address. `src/window/view.ts` turns an address into what the window shows and back, and `use-address.ts` keeps the two in step: call `jump()` before a change that the Back button should undo, all other changes replace the address. A `navigate` of the window itself needs `OVER` or `IN_PLACE`, any other one resets the view. For a new page, add a route, a line in `PAGES` of `view.ts` and its name in `PAGES` of `rules.ts`.
+- `src/server/auth.ts` is the sign-in: Google, or a username and password, or both on one account. `ways-in.ts` adds and changes passwords. Teensy sends no email, so nobody can reset a forgotten password: connecting Google is the second way in. Adding a way in needs a sign-in from the last 10 minutes or the current password (`isFresh`), or whoever finds an open session could keep the account. Better Auth endpoints that go around our limits are in `disabledPaths`: check that list when you upgrade it.
 - On a phone the same markup becomes loose pieces of glass on the bare wallpaper, and the right pane a sheet that follows the finger (`src/window/sheet.ts`). The server does not know the screen, so the first paint must come from `max-phone:` classes and the phone block in `styles.css`, not from `usePhone`.
 - `pageHead` in `src/routes/-page-head.ts` gives each page its title, description and share data.
 - `src/blog/` holds the release notes at `/blogs`. For a new release, add it on top of the list in `releases.ts` and its text as `releases/<version>.mdx`, with its drawings in `<version>.tsx`, their styles in `blog.css` and its pictures in `shots/`. The app then tells people who used an earlier version about it, once.
@@ -33,7 +35,7 @@ The tests in `src/links/` run the real SQL and the files in `drizzle/` on an in-
 
 - To change the schema, edit `src/server/db/schema.ts` and run `bun run db:generate`. It writes SQL to `drizzle/` and does not connect.
 - `db:studio` opens the local database. `db:migrate:live` and `db:studio:live` open the live one through `LIVE_DATABASE_URL`: show the owner the command and wait for a go before you run either.
-- Each pushed branch gets its own Neon database. Before the build, `scripts/preview-db.ts` applies `drizzle/` to it and adds the sample links. "Sign in with Google" signs in as the sample person there too, so you can test everything on a preview.
+- Each pushed branch gets its own Neon database. Before the build, `scripts/preview-db.ts` applies `drizzle/` to it and adds the sample links. "Sign in with Google" signs in as the sample person there too, so you can test everything on a preview except Google itself.
 - Once a branch is pushed, add a new migration instead of editing its last one: the preview has already applied that one.
 - The app refuses to start in development with a database that is not on this computer, and on a preview without `PREVIEW_DATABASE_URL`. Do not work around either.
 - The live database has five early migrations that are not in `drizzle/`. Test any change to the migration history on a copy first.
@@ -45,6 +47,7 @@ The tests in `src/links/` run the real SQL and the files in `drizzle/` on an in-
 - Real paths win over aliases. Add each new top-level route or public folder to `RESERVED` in `rules.ts`, or a link with that name stops working.
 - Only `safeDestination` decides where a visitor is sent. Never redirect to a stored address without it.
 - Never send a password, its hash or the destination of a locked link to the browser of anyone but its owner.
+- An account made with a username has a made-up address that ends in `NO_ADDRESS`. Never store an address that someone typed without a check that it is theirs: it would block the Google sign-in of its real owner. Show people `handle`, not the address.
 - Every query that changes a link must filter on its owner.
 - A name can exist once on Teensy and once on each own domain. Look up a link by name only with `atSite`, and never serve a domain whose `verifiedAt` is empty: that would let anyone take over a domain that already points here. Two people can add the same domain. It belongs to the one whose TXT record is there, and moves only when the record of the other is gone.
 - On someone's own domain only links work. No page of the app opens there, so no session can start on it.

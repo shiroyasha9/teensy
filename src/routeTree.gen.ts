@@ -13,7 +13,14 @@ import { Route as SplatRouteImport } from './routes/$'
 import { Route as WindowRouteImport } from './routes/_window'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WindowIndexRouteImport } from './routes/_window.index'
+import { Route as WindowAboutRouteImport } from './routes/_window.about'
+import { Route as WindowAccountRouteImport } from './routes/_window.account'
 import { Route as WindowAppearanceRouteImport } from './routes/_window.appearance'
+import { Route as WindowDomainsRouteImport } from './routes/_window.domains'
+import { Route as WindowLoginRouteImport } from './routes/_window.login'
+import { Route as WindowNewRouteImport } from './routes/_window.new'
+import { Route as WindowShortcutsRouteImport } from './routes/_window.shortcuts'
+import { Route as WindowSignupRouteImport } from './routes/_window.signup'
 import { Route as BlogsRssDotxmlRouteImport } from './routes/blogs.rss[.]xml'
 import { Route as WindowBlogsIndexRouteImport } from './routes/_window.blogs.index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -38,9 +45,44 @@ const WindowIndexRoute = WindowIndexRouteImport.update({
   path: '/',
   getParentRoute: () => WindowRoute,
 } as any)
+const WindowAboutRoute = WindowAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => WindowRoute,
+} as any)
+const WindowAccountRoute = WindowAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => WindowRoute,
+} as any)
 const WindowAppearanceRoute = WindowAppearanceRouteImport.update({
   id: '/appearance',
   path: '/appearance',
+  getParentRoute: () => WindowRoute,
+} as any)
+const WindowDomainsRoute = WindowDomainsRouteImport.update({
+  id: '/domains',
+  path: '/domains',
+  getParentRoute: () => WindowRoute,
+} as any)
+const WindowLoginRoute = WindowLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => WindowRoute,
+} as any)
+const WindowNewRoute = WindowNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => WindowRoute,
+} as any)
+const WindowShortcutsRoute = WindowShortcutsRouteImport.update({
+  id: '/shortcuts',
+  path: '/shortcuts',
+  getParentRoute: () => WindowRoute,
+} as any)
+const WindowSignupRoute = WindowSignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
   getParentRoute: () => WindowRoute,
 } as any)
 const BlogsRssDotxmlRoute = BlogsRssDotxmlRouteImport.update({
@@ -69,7 +111,14 @@ export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/': typeof WindowIndexRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/about': typeof WindowAboutRoute
+  '/account': typeof WindowAccountRoute
   '/appearance': typeof WindowAppearanceRoute
+  '/domains': typeof WindowDomainsRoute
+  '/login': typeof WindowLoginRoute
+  '/new': typeof WindowNewRoute
+  '/shortcuts': typeof WindowShortcutsRoute
+  '/signup': typeof WindowSignupRoute
   '/blogs/rss.xml': typeof BlogsRssDotxmlRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/blogs/': typeof WindowBlogsIndexRoute
@@ -78,7 +127,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/about': typeof WindowAboutRoute
+  '/account': typeof WindowAccountRoute
   '/appearance': typeof WindowAppearanceRoute
+  '/domains': typeof WindowDomainsRoute
+  '/login': typeof WindowLoginRoute
+  '/new': typeof WindowNewRoute
+  '/shortcuts': typeof WindowShortcutsRoute
+  '/signup': typeof WindowSignupRoute
   '/blogs/rss.xml': typeof BlogsRssDotxmlRoute
   '/': typeof WindowIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -90,7 +146,14 @@ export interface FileRoutesById {
   '/$': typeof SplatRoute
   '/_window': typeof WindowRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/_window/about': typeof WindowAboutRoute
+  '/_window/account': typeof WindowAccountRoute
   '/_window/appearance': typeof WindowAppearanceRoute
+  '/_window/domains': typeof WindowDomainsRoute
+  '/_window/login': typeof WindowLoginRoute
+  '/_window/new': typeof WindowNewRoute
+  '/_window/shortcuts': typeof WindowShortcutsRoute
+  '/_window/signup': typeof WindowSignupRoute
   '/blogs/rss.xml': typeof BlogsRssDotxmlRoute
   '/_window/': typeof WindowIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -103,7 +166,14 @@ export interface FileRouteTypes {
     | '/$'
     | '/'
     | '/sitemap.xml'
+    | '/about'
+    | '/account'
     | '/appearance'
+    | '/domains'
+    | '/login'
+    | '/new'
+    | '/shortcuts'
+    | '/signup'
     | '/blogs/rss.xml'
     | '/api/auth/$'
     | '/blogs/'
@@ -112,7 +182,14 @@ export interface FileRouteTypes {
   to:
     | '/$'
     | '/sitemap.xml'
+    | '/about'
+    | '/account'
     | '/appearance'
+    | '/domains'
+    | '/login'
+    | '/new'
+    | '/shortcuts'
+    | '/signup'
     | '/blogs/rss.xml'
     | '/'
     | '/api/auth/$'
@@ -123,7 +200,14 @@ export interface FileRouteTypes {
     | '/$'
     | '/_window'
     | '/sitemap.xml'
+    | '/_window/about'
+    | '/_window/account'
     | '/_window/appearance'
+    | '/_window/domains'
+    | '/_window/login'
+    | '/_window/new'
+    | '/_window/shortcuts'
+    | '/_window/signup'
     | '/blogs/rss.xml'
     | '/_window/'
     | '/api/auth/$'
@@ -169,11 +253,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WindowIndexRouteImport
       parentRoute: typeof WindowRoute
     }
+    '/_window/about': {
+      id: '/_window/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof WindowAboutRouteImport
+      parentRoute: typeof WindowRoute
+    }
+    '/_window/account': {
+      id: '/_window/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof WindowAccountRouteImport
+      parentRoute: typeof WindowRoute
+    }
     '/_window/appearance': {
       id: '/_window/appearance'
       path: '/appearance'
       fullPath: '/appearance'
       preLoaderRoute: typeof WindowAppearanceRouteImport
+      parentRoute: typeof WindowRoute
+    }
+    '/_window/domains': {
+      id: '/_window/domains'
+      path: '/domains'
+      fullPath: '/domains'
+      preLoaderRoute: typeof WindowDomainsRouteImport
+      parentRoute: typeof WindowRoute
+    }
+    '/_window/login': {
+      id: '/_window/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof WindowLoginRouteImport
+      parentRoute: typeof WindowRoute
+    }
+    '/_window/new': {
+      id: '/_window/new'
+      path: '/new'
+      fullPath: '/new'
+      preLoaderRoute: typeof WindowNewRouteImport
+      parentRoute: typeof WindowRoute
+    }
+    '/_window/shortcuts': {
+      id: '/_window/shortcuts'
+      path: '/shortcuts'
+      fullPath: '/shortcuts'
+      preLoaderRoute: typeof WindowShortcutsRouteImport
+      parentRoute: typeof WindowRoute
+    }
+    '/_window/signup': {
+      id: '/_window/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof WindowSignupRouteImport
       parentRoute: typeof WindowRoute
     }
     '/blogs/rss.xml': {
@@ -208,14 +341,28 @@ declare module '@tanstack/react-router' {
 }
 
 interface WindowRouteChildren {
+  WindowAboutRoute: typeof WindowAboutRoute
+  WindowAccountRoute: typeof WindowAccountRoute
   WindowAppearanceRoute: typeof WindowAppearanceRoute
+  WindowDomainsRoute: typeof WindowDomainsRoute
+  WindowLoginRoute: typeof WindowLoginRoute
+  WindowNewRoute: typeof WindowNewRoute
+  WindowShortcutsRoute: typeof WindowShortcutsRoute
+  WindowSignupRoute: typeof WindowSignupRoute
   WindowIndexRoute: typeof WindowIndexRoute
   WindowBlogsIndexRoute: typeof WindowBlogsIndexRoute
   WindowBlogsReleasesVersionRoute: typeof WindowBlogsReleasesVersionRoute
 }
 
 const WindowRouteChildren: WindowRouteChildren = {
+  WindowAboutRoute: WindowAboutRoute,
+  WindowAccountRoute: WindowAccountRoute,
   WindowAppearanceRoute: WindowAppearanceRoute,
+  WindowDomainsRoute: WindowDomainsRoute,
+  WindowLoginRoute: WindowLoginRoute,
+  WindowNewRoute: WindowNewRoute,
+  WindowShortcutsRoute: WindowShortcutsRoute,
+  WindowSignupRoute: WindowSignupRoute,
   WindowIndexRoute: WindowIndexRoute,
   WindowBlogsIndexRoute: WindowBlogsIndexRoute,
   WindowBlogsReleasesVersionRoute: WindowBlogsReleasesVersionRoute,

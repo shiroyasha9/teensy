@@ -18,6 +18,7 @@ import { Button } from "@/ui/button";
 import { copyAndTell } from "@/ui/copy-text";
 import { Droplet } from "@/ui/droplet";
 import { Title } from "./title";
+import { IN_PLACE } from "./use-address";
 
 const entries = <T extends string>(names: Record<T, string>) =>
 	Object.entries(names) as [T, string][];
@@ -66,7 +67,7 @@ export function Appearance() {
 		navigate({
 			to: LOOK_PATH,
 			search: { look: next && writeLook(next) },
-			replace: true,
+			...IN_PLACE,
 		});
 	const pick = (part: Partial<Look>) =>
 		shared ? void show({ ...look, ...part }) : change(part);

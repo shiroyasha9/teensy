@@ -47,7 +47,7 @@ function moved(slug: string, search: URLSearchParams) {
 	if (/^blogs(\/|$)/.test(slug)) {
 		return "/blogs";
 	}
-	return /^(498|login|multiple|protected|success|teensies|wa)(\/|$)/.test(slug)
+	return /^(498|multiple|protected|success|teensies|wa)(\/|$)/.test(slug)
 		? "/"
 		: null;
 }

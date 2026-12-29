@@ -6,6 +6,8 @@ export const users = pgTable("users", {
 	email: text("email").notNull().unique(),
 	emailVerified: boolean("emailVerified").default(false).notNull(),
 	image: text("image"),
+	/** In lower case. Empty for someone who only uses Google. */
+	username: text("username").unique(),
 	createdAt: timestamp("createdAt").defaultNow().notNull(),
 	updatedAt: timestamp("updatedAt")
 		.defaultNow()

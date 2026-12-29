@@ -16,7 +16,11 @@ export const pathOf = (alias: string) =>
 
 /** Opens the form for a new link with this name. In quotes, or the router reads a name like 1e5 as a number. */
 export const claimPath = (alias: string) =>
-	`/?new=${encodeURIComponent(JSON.stringify(alias))}`;
+	`/new?name=${encodeURIComponent(JSON.stringify(alias))}`;
+
+/** What the address of the window and its search call a link. */
+export const nameOf = ({ alias, domain }: Pick<Link, "alias" | "domain">) =>
+	domain ? `${domain}/${alias}` : alias;
 
 export const chatName = (number: string) => `WhatsApp chat with ${number}`;
 

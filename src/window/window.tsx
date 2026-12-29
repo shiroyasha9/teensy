@@ -1,9 +1,10 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import {
 	ArrowUpRight,
 	Copy,
 	Download,
 	Keyboard,
+	LogIn,
 	LogOut,
 	Palette,
 	Pencil,
@@ -24,7 +25,7 @@ import {
 import { LATEST, releaseLink } from "@/blog/latest";
 import { Reader } from "@/blog/reader";
 import { ReleaseList } from "@/blog/release-list";
-import { releases } from "@/blog/releases";
+import { notesAt, releases } from "@/blog/releases";
 import {
 	byUse,
 	chatName,
@@ -38,7 +39,6 @@ import { useSession } from "@/links/session";
 import { type Link, useLinks } from "@/links/use-links";
 import { Glass } from "@/look/glass";
 import { Ledge, shakeSnow } from "@/look/ledge";
-import { LOOK_PATH } from "@/look/look";
 import { useLook } from "@/look/look-provider";
 import { Snow } from "@/look/snow";
 import { Avatar } from "@/ui/avatar";
@@ -52,12 +52,18 @@ import { About, Footer } from "./about";
 import { Account } from "./account";
 import { Appearance } from "./appearance";
 import {
+	ABOUT,
+	ACCOUNT,
 	commandsFor,
 	createAll,
 	createNamed,
-	type Filter,
+	DOMAINS,
+	KEYS,
 	LOOK,
 	matches,
+	NEW,
+	SIGN_IN,
+	SIGN_UP,
 	WAYS,
 } from "./commands";
 import { Detail } from "./detail";
@@ -76,9 +82,21 @@ import {
 	Tiles,
 } from "./rows";
 import { useSheet } from "./sheet";
+import { SignIn } from "./sign-in";
 import { Shortcuts, Text } from "./texts";
 import { Title } from "./title";
-import { GoogleMark, PhoneExample, PhonePerks, Welcome } from "./welcome";
+import { OVER, useAddress } from "./use-address";
+import {
+	addressOf,
+	isRest,
+	isWords,
+	PRIVATE,
+	PRIVATE_SIGN_UP,
+	readView,
+	REST,
+	type View,
+} from "./view";
+import { PhoneExample, PhonePerks, Welcome } from "./welcome";
 
 const TILES = 8;
 // More rows than this make typing slow, and nobody reads them.
@@ -90,22 +108,23 @@ const asItem = (link: Link): LinkItem => ({
 	link,
 });
 
-/** Google sign-in leaves the page, and what was typed has to survive that. */
+type Kept = { text: string; name?: string };
+/** What was typed has to survive signing in, which may leave the page. */
 const draftText = {
-	save(text: string) {
+	save(draft: Kept) {
 		try {
-			sessionStorage.setItem("draft", text);
+			sessionStorage.setItem("draft", JSON.stringify(draft));
 		} catch {
 			// The browser blocks storage. The text is lost, the sign-in still works.
 		}
 	},
-	take() {
+	take(): Kept {
 		try {
-			const text = sessionStorage.getItem("draft");
+			const draft = sessionStorage.getItem("draft");
 			sessionStorage.removeItem("draft");
-			return text;
+			return draft ? (JSON.parse(draft) as Kept) : { text: "" };
 		} catch {
-			return null;
+			return { text: "" };
 		}
 	},
 };
@@ -116,20 +135,16 @@ const isField = (target: EventTarget | null) =>
 
 /** The whole app: one field that finds, creates and runs, a list under it, and the selected thing on the right. */
 export function Window({
-	claim,
 	notes,
-	settings,
 	children,
 }: {
-	claim?: string;
 	/** Set while the address is one of the release notes. Without a version it is the list of them. */
-	notes: { version?: string } | null;
-	/** The address is the one of the settings. */
-	settings: boolean;
+	notes: { version?: string; full?: boolean } | null;
 	/** The release note at this address. */
 	children: ReactNode;
 }) {
 	const navigate = useNavigate();
+	const router = useRouter();
 	const links = useLinks();
 	const { user } = links;
 	const session = useSession(links.sampleSignIn);
@@ -142,20 +157,16 @@ export function Window({
 			.slice(0, TILES * 2)
 			.map((l) => l.id),
 	);
-	const [text, setText] = useState("");
-	/** The text from before signing in. */
-	const [kept, setKept] = useState("");
+	const [view, setView] = useState(() =>
+		readView(router.state.location, links),
+	);
+	const patch = (part: Partial<View>) =>
+		setView((now) => ({ ...now, ...part }));
+	const { text, filter, key: selectedKey, inPane, newName } = view;
+	/** What was begun on another page: before signing in, or on the page of a link that does not exist. */
+	const [begun, setBegun] = useState<Kept>({ text: "", name: newName });
 	// Counts pastes over the whole text: those start a new form, typing keeps it.
 	const [draft, setDraft] = useState(0);
-	const [filter, setFilter] = useState<Filter | null>(null);
-	const [selectedKey, setSelectedKey] = useState(
-		settings ? LOOK : claim ? "command:new" : "",
-	);
-	const [editing, setEditing] = useState(false);
-	const [inPane, setInPane] = useState(settings || !!claim);
-	/** The name that "New link" starts with. */
-	const [newName, setNewName] = useState(claim);
-	const [large, setLarge] = useState(false);
 	const [menu, setMenu] = useState<"account" | "actions" | null>(null);
 	const [signingIn, setSigningIn] = useState(false);
 	const [pinch, setPinch] = useState(false);
@@ -175,50 +186,95 @@ export function Window({
 			focusInput();
 		}
 	};
-	const clear = () => {
-		setText("");
-		setFilter(null);
-		setEditing(false);
+	const address = notes && (notes.version ?? "all");
+	const [seenAddress, setSeenAddress] = useState(address);
+	if (address !== seenAddress) {
+		setSeenAddress(address);
+		if (address) {
+			setView(REST);
+		}
+	}
+	// Doing anything else leaves the release notes, before the address has followed.
+	const reading = notes && !(text || filter || selectedKey);
+	const isPrivate = [PRIVATE, PRIVATE_SIGN_UP].includes(selectedKey);
+	const asksToSignIn =
+		isPrivate || selectedKey === SIGN_IN || selectedKey === SIGN_UP;
+	const typed = readInput(text);
+	const making = asLink(typed);
+	const saveDraft = (filledIn?: string) =>
+		draftText.save({
+			// Not the words that found this command.
+			text: filledIn || (making || typed.kind === "many" ? text : ""),
+			name: newName,
+		});
+	/** The address can't bring back what was pasted, so going back must not lose it. */
+	const unsaved = () => {
+		if (asksToSignIn) {
+			return draftText.take().text;
+		}
+		return isWords(text) ? "" : text;
 	};
+	const place = useAddress(
+		reading ? null : addressOf(view, links, phone),
+		phone && inPane,
+		(at) => {
+			if (notesAt(at.pathname)) {
+				return;
+			}
+			const next = readView(at, links);
+			if (!asksToSignIn && [SIGN_IN, SIGN_UP].includes(next.key)) {
+				saveDraft();
+			}
+			setView(isRest(next) ? { ...next, text: unsaved() } : next);
+		},
+	);
 	const type = (value: string) => {
 		if (notes) {
-			void navigate({ to: "/" });
+			place.jump();
 		}
-		setText(value);
-		setSelectedKey("");
-		setEditing(false);
-		setInPane(false);
-		setNewName(undefined);
+		patch({ ...REST, text: value, filter });
 	};
 	const paste = (copied: string) => {
 		setDraft(draft + 1);
 		type(copied.trim().replace(/\s+/g, " "));
 	};
-	const reset = () => {
-		type("");
-		setFilter(null);
-	};
 	const home = () => {
-		reset();
+		if (reading) {
+			void navigate({ to: "/" });
+		} else if (router.state.location.pathname !== "/") {
+			place.jump();
+		}
+		// They changed their mind, and get back what they were doing.
+		setView({ ...REST, text: asksToSignIn ? draftText.take().text : "" });
 		focusOnDesktop();
 	};
-	const show = (id: string) => {
-		reset();
-		setSelectedKey(`command:${id}`);
-		setInPane(true);
+	const show = (key: string, name?: string) => {
+		place.jump();
+		setView({ ...REST, key, inPane: true, newName: name });
 	};
-	const enterPane = () => {
-		setInPane(true);
+	/** On a phone this brings up the sheet, which the back button closes. */
+	const openPane = (part?: Partial<View>) => {
+		if (phone && !inPane) {
+			place.jump();
+		}
+		patch({ inPane: true, ...part });
+	};
+	const focusPane = () =>
 		setTimeout(() =>
-			pane.current
-				?.querySelector<HTMLElement>("input, button:not([data-close])")
-				?.focus({ preventScroll: true }),
+			(
+				pane.current?.querySelector<HTMLElement>("[data-first]") ??
+				pane.current?.querySelector<HTMLElement>(
+					"input, button:not([data-close])",
+				)
+			)?.focus({ preventScroll: true }),
 		);
+	const enterPane = () => {
+		openPane();
+		focusPane();
 	};
 	const startNew = (name?: string) => {
-		show("new");
-		setNewName(name);
-		enterPane();
+		show(NEW, name);
+		focusPane();
 	};
 	const pasteCopied = () =>
 		readClipboard((copied) => {
@@ -229,12 +285,12 @@ export function Window({
 		enter: enterPane,
 		start: startNew,
 		focus: (field) => {
-			setInPane(true);
+			openPane();
 			setTimeout(() => form.current?.focus(field));
 		},
 		save: (more) => {
 			// On a phone the form, and what is wrong in it, is on the other screen.
-			setInPane(true);
+			openPane();
 			if (form.current) {
 				form.current.save(more);
 			} else {
@@ -252,33 +308,47 @@ export function Window({
 				})
 			: navigate({ to: "/blogs", replace: true });
 
-	const typed = readInput(text);
-	const making = asLink(typed);
-	/** `draft` is a link that was filled in on the right. */
-	const signIn = async (draft?: string) => {
+	const google = async () => {
 		setSigningIn(true);
-		// Not the words that found this command.
-		draftText.save(draft || (making || typed.kind === "many" ? text : ""));
-		await session.signIn(newName).catch(() => null);
+		await session.withGoogle().catch(() => null);
 		setSigningIn(false);
+	};
+	/** `filledIn` is a link from the form on the right. */
+	const askToSignIn = (joining: boolean, filledIn?: string) => {
+		if (!asksToSignIn) {
+			saveDraft(filledIn);
+		}
+		if (isPrivate) {
+			// Stays at its address, so that signing in shows what they came for.
+			patch({ key: joining ? PRIVATE_SIGN_UP : PRIVATE, inPane: true });
+		} else {
+			show(joining ? SIGN_UP : SIGN_IN);
+		}
+		if (!phone) {
+			focusPane();
+		}
 	};
 	const words = text.trim();
 	const onlyCommands = words.startsWith("/");
 	const all = links.links;
+	const chosen = all.find((l) => `link:${l.id}` === selectedKey);
+	/** The link that is open stays in the list, or the details would show another one. */
+	const withChosen = (found: Link[]) =>
+		!chosen || found.includes(chosen) ? found : [chosen, ...found];
 
 	const commands = commandsFor({
 		user,
 		links: all,
-		phone,
+		// Someone may still open its address there.
+		phone: phone && selectedKey !== KEYS,
 		canAddDomains: links.canAddDomains,
 		dark: look.theme === "dark",
-		signIn: () => void signIn(),
 		signOut: session.signOut,
 		changeLook,
-		show: () => setInPane(true),
+		show: () => openPane(),
 		filterBy: (next) => {
-			reset();
-			setFilter(next);
+			place.jump();
+			setView({ ...REST, filter: next });
 		},
 	});
 
@@ -286,36 +356,10 @@ export function Window({
 		.map((id) => all.find((l) => l.id === id))
 		.filter((l) => l !== undefined)
 		.slice(0, TILES);
-	const address = notes && (notes.version ?? "all");
-	const [seenAddress, setSeenAddress] = useState(address);
-	if (address !== seenAddress) {
-		setSeenAddress(address);
-		if (address) {
-			clear();
-		}
-	}
-	const [atSettings, setAtSettings] = useState(settings);
-	if (settings !== atSettings) {
-		setAtSettings(settings);
-		if (settings && selectedKey !== LOOK) {
-			clear();
-			setSelectedKey(LOOK);
-			setInPane(true);
-		} else if (!settings && selectedKey === LOOK) {
-			setSelectedKey("");
-			setInPane(false);
-		}
-	}
-	// Typing leaves the release notes, before the address has followed.
-	const reading = notes && !text && !filter;
-	if (large && !reading) {
-		setLarge(false);
-	}
 	const atRest = !reading && typed.kind === "empty" && !filter;
 	const tiles = user && atRest ? pinned.map(asItem) : [];
 	// Nothing is selected yet, so Enter in the empty field does nothing.
 	const welcome = atRest && !selectedKey && !(user && all.length);
-	const resting = commands.filter((c) => c.key !== "command:sign-in");
 
 	const sections = ((): [string, (LinkItem | ActionItem)[]][] => {
 		if (reading) {
@@ -344,20 +388,22 @@ export function Window({
 			return [];
 		}
 		if (filter) {
-			const found = searchLinks(byUse(all.filter(filter.test)), text);
+			const found = withChosen(
+				searchLinks(byUse(all.filter(filter.test)), text),
+			);
 			return [[plural(found.length, "link"), found.map(asItem)]];
 		}
 		if (words) {
 			const part = words.replace(/^\//, "").toLowerCase();
 			const found = onlyCommands
 				? []
-				: searchLinks(byUse(all), text).slice(0, MOST_FOUND);
+				: withChosen(searchLinks(byUse(all), text).slice(0, MOST_FOUND));
 			const running = commands.filter((c) => matches(c, part));
 			const name = words.replace(/\s+/g, "-");
 			if (!(found.length || running.length || aliasProblem(name))) {
 				return [
 					["New link", [createNamed(name)]],
-					["Commands", resting],
+					["Commands", commands],
 				];
 			}
 			// A command goes before links that only have the word in their address, but Enter must not sign out by surprise.
@@ -382,7 +428,7 @@ export function Window({
 				]
 			: [
 					["Made just now", rest],
-					["Commands", resting],
+					["Commands", commands],
 				];
 	})().filter(([, items]) => items.length > 0);
 
@@ -394,27 +440,28 @@ export function Window({
 				verb: "Full screen",
 			}))
 		: [...tiles, ...sections.flatMap(([, x]) => x)];
-	const openKey = reading ? `release:${notes.version ?? LATEST}` : selectedKey;
+	const rowKey = asksToSignIn ? SIGN_IN : selectedKey;
+	const openKey = reading ? `release:${notes.version ?? LATEST}` : rowKey;
 	const at = Math.max(
 		welcome ? -1 : 0,
 		items.findIndex((x) => x.key === openKey),
 	);
 	const item = items[at];
 	const link = item?.kind === "link" ? item.link : null;
+	const editing = view.editing && !!link && link === chosen;
 
+	const large = !!reading && !!notes.full && !phone;
 	// A phone shows the details as a sheet over the list. With an empty list, all there is to say is on the right.
 	const paneFirst = reading ? !!notes.version : inPane;
 	const covered = phone && paneFirst;
 	const side = item || welcome ? "list" : "note";
 	const shown = paneFirst ? "sheet" : side;
 	const closeSheet = () => {
-		setInPane(false);
-		setEditing(false);
-		if (settings) {
-			setSelectedKey("");
-		}
+		patch({ inPane: false, editing: false });
 		if (reading) {
 			void readNote();
+		} else if (phone) {
+			place.back();
 		}
 	};
 	const beforeGap = useGlide(list, all);
@@ -424,16 +471,21 @@ export function Window({
 		if (next?.kind === "release") {
 			void readNote(next.release.version);
 		} else if (next) {
-			setSelectedKey(next.key);
-			setEditing(false);
+			patch({ key: next.key, editing: false });
 		}
 	};
 	const run = (next: Item) => {
 		if (next.kind === "release") {
-			setLarge(!phone);
+			if (!phone) {
+				void navigate({
+					...releaseLink(next.release.version),
+					search: { full: true },
+					...OVER,
+				});
+			}
 			return;
 		}
-		setSelectedKey(next.key);
+		patch({ key: next.key });
 		if (next.kind === "link") {
 			links.open(next.link);
 		} else {
@@ -444,27 +496,31 @@ export function Window({
 		pick(next);
 		if (runsOnClick(next)) {
 			next.run(paneActions);
-		} else if (phone) {
-			setInPane(true);
+			return;
+		}
+		if (next.kind === "release") {
+			return;
+		}
+		place.jump();
+		if (phone) {
+			patch({ inPane: true });
 		}
 	};
-	const edit = () => {
-		setEditing(true);
-		setInPane(true);
-	};
+	// With its key: the first row can be open without being selected.
+	const edit = () => openPane({ key: item?.key ?? "", editing: true });
 	const remove = (target: Link) =>
 		leaveSheet(() => {
 			beforeGap();
 			links.remove(target);
-			setSelectedKey((items[at + 1] ?? items[at - 1])?.key ?? "");
+			patch({ key: (items[at + 1] ?? items[at - 1])?.key ?? "" });
 			closeSheet();
 		});
 	// On a phone the sheet has to be there first.
 	const wait = phone ? 320 : 120;
 	/** The hand squeezes the long link, the snow falls off the window, and then there is confetti. */
 	const celebrate = (fresh: Link[]) => {
-		home();
-		setSelectedKey(`link:${fresh[0]?.id}`);
+		setView({ ...REST, key: `link:${fresh[0]?.id}` });
+		focusOnDesktop();
 		setMade(fresh);
 		setPinch(true);
 		shakeSnow();
@@ -479,7 +535,7 @@ export function Window({
 	const created = (fresh: Link) => {
 		celebrate([fresh]);
 		if (phone) {
-			setInPane(true);
+			patch({ inPane: true });
 		}
 	};
 
@@ -528,15 +584,15 @@ export function Window({
 			]
 		: [];
 	const accountActions: MenuAction[] = [
-		{ icon: UserIcon, name: "Account", run: () => show("account") },
-		{ icon: Palette, name: "Appearance", run: () => show("look") },
+		{ icon: UserIcon, name: "Account", run: () => show(ACCOUNT) },
+		{ icon: Palette, name: "Appearance", run: () => show(LOOK) },
 		...(phone
 			? []
 			: [
 					{
 						icon: Keyboard,
 						name: "Keyboard shortcuts",
-						run: () => show("keys"),
+						run: () => show(KEYS),
 					},
 				]),
 		{ icon: LogOut, name: "Sign out", run: session.signOut },
@@ -545,7 +601,7 @@ export function Window({
 	const menus = {
 		account: {
 			title: user?.name,
-			detail: user?.email,
+			detail: user?.handle,
 			actions: accountActions,
 		},
 		actions: {
@@ -617,7 +673,7 @@ export function Window({
 				return;
 			}
 			if (editing || (isField(e.target) && !inInput)) {
-				setEditing(false);
+				patch({ editing: false });
 				focusInput();
 			} else {
 				home();
@@ -634,10 +690,10 @@ export function Window({
 			return;
 		}
 		if (e.key === "?" && !text && !phone) {
-			return take(() => show("keys"));
+			return take(() => show(KEYS));
 		}
 		if (e.key === "Backspace" && !text && filter && !cmd) {
-			return setFilter(null);
+			return patch({ filter: null });
 		}
 		const tile =
 			e.altKey && tiles[Number(e.code.match(/^Digit(\d)$/)?.[1]) - 1];
@@ -693,29 +749,30 @@ export function Window({
 
 	const start = useEffectEvent(() => {
 		// Typed before React was ready, or before signing in.
-		const before = draftText.take();
-		const early = input.current?.value || before;
-		if (early) {
+		const early = input.current?.value;
+		if (early && early !== text) {
 			type(early);
-			setKept(before ?? "");
 		}
-		if (claim) {
-			enterPane();
+		// Signing in happens elsewhere. On any other page it is a leftover.
+		const kept = asksToSignIn ? null : draftText.take();
+		const before = !reading && isRest(view) ? kept : null;
+		if (before?.name || before?.text) {
+			setBegun(before);
+		}
+		if (before?.name) {
+			startNew(before.name);
+		} else if (before?.text) {
+			type(before.text);
+		} else if (
+			newName ||
+			(!isPhone() && (asksToSignIn || selectedKey === NEW))
+		) {
+			focusPane();
 		} else if (!isPhone()) {
 			focusInput();
 		}
 	});
 	useEffect(() => start(), []);
-	/** The settings have an address of their own, so that people can share it. */
-	const followSettings = useEffectEvent(() => {
-		if ((selectedKey === LOOK) !== settings) {
-			void navigate({
-				to: settings ? "/" : LOOK_PATH,
-				replace: !notes,
-			});
-		}
-	});
-	useEffect(() => followSettings(), [selectedKey]);
 	useEffect(() => {
 		if (at <= 0) {
 			list.current?.scrollTo(0, 0);
@@ -733,7 +790,8 @@ export function Window({
 	const greet = {
 		guest: !user,
 		busy: signingIn,
-		onSignIn: () => void signIn(),
+		onGoogle: () => void google(),
+		onSignUp: () => askToSignIn(true),
 		domains: links.canAddDomains,
 	};
 	const details = () => {
@@ -742,6 +800,21 @@ export function Window({
 		}
 		if (welcome) {
 			return <Welcome {...greet} />;
+		}
+		if (asksToSignIn) {
+			const joining =
+				selectedKey === SIGN_UP || selectedKey === PRIVATE_SIGN_UP;
+			return (
+				<SignIn
+					key={selectedKey}
+					joining={joining}
+					why={isPrivate ? "You need to sign in to see this page." : undefined}
+					busy={signingIn}
+					session={session}
+					onGoogle={google}
+					onSwitch={() => askToSignIn(!joining)}
+				/>
+			);
 		}
 		if (typed.kind === "many") {
 			return (
@@ -753,7 +826,12 @@ export function Window({
 						ref={form}
 						urls={typed.urls}
 						links={links}
-						onDone={celebrate}
+						onDone={(fresh) => {
+							celebrate(fresh);
+							if (phone) {
+								place.back();
+							}
+						}}
 					/>
 				</Text>
 			);
@@ -791,9 +869,9 @@ export function Window({
 					key={`typed:${draft}`}
 					ref={form}
 					typed={making}
-					atHome={text === kept}
+					atHome={text === begun.text}
 					links={links}
-					onSignIn={signIn}
+					onSignIn={(filledIn) => askToSignIn(false, filledIn)}
 					onDone={created}
 				/>
 			);
@@ -805,7 +883,7 @@ export function Window({
 					link={item.link}
 					links={links}
 					onDone={() => {
-						setEditing(false);
+						patch({ editing: false });
 						focusInput();
 					}}
 				/>
@@ -823,16 +901,14 @@ export function Window({
 			return null;
 		}
 		switch (item.key) {
-			case "command:sign-in":
-				return <Welcome {...greet} />;
-			case "command:new":
+			case NEW:
 				return (
 					<Create
 						key={`new:${newName}`}
 						name={newName}
-						atHome={!!claim && newName === claim}
+						atHome={!!newName && newName === begun.name}
 						links={links}
-						onSignIn={signIn}
+						onSignIn={(filledIn) => askToSignIn(false, filledIn)}
 						onDone={created}
 					/>
 				);
@@ -842,31 +918,22 @@ export function Window({
 						<Button onClick={() => run(item)}>{item.name}</Button>
 					</Text>
 				);
-			case "command:account":
-				return (
-					user && (
-						<Account
-							user={user}
-							links={links}
-							onSignOut={session.signOut}
-							onDelete={session.deleteAccount}
-						/>
-					)
-				);
+			case ACCOUNT:
+				return user && <Account user={user} links={links} session={session} />;
 			case LOOK:
 			case "command:theme":
 				return <Appearance />;
-			case "command:domains":
+			case DOMAINS:
 				return <Domains links={links} />;
-			case "command:keys":
+			case KEYS:
 				return <Shortcuts />;
-			case "command:about":
+			case ABOUT:
 				return <About />;
 			case "command:sign-out":
 				return (
 					<Text
 						title="Sign out"
-						text={`You are signed in as ${user?.email}. Your short links keep working while you are signed out.`}
+						text={`You are signed in as ${user?.handle}. Your short links keep working while you are signed out.`}
 					>
 						<Button onClick={session.signOut}>Sign out</Button>
 					</Text>
@@ -883,8 +950,7 @@ export function Window({
 	// On a phone a tap on a command has already run it or shown what it does.
 	const other = phone || !item || item.kind === "link" ? undefined : item.verb;
 	const verb = link ? "Open" : other;
-	const about =
-		item?.key === "command:about" && (inPane || !phone) ? "about" : "home";
+	const about = item?.key === ABOUT && (inPane || !phone) ? "about" : "home";
 	const tab = reading ? "notes" : about;
 	const today = all.reduce((n, l) => n + (l.days.at(-1) ?? 0), 0);
 	return (
@@ -919,7 +985,7 @@ export function Window({
 							type="button"
 							aria-label={`Close ${filter.name}`}
 							onClick={() => {
-								setFilter(null);
+								patch({ filter: null });
 								focusInput();
 							}}
 							className="flex h-8 max-w-[60%] flex-none items-center gap-[7px] rounded-full bg-on pr-2.5 pl-[13px] font-medium max-phone:h-11 max-phone:max-w-[52%]"
@@ -1053,7 +1119,7 @@ export function Window({
 								<X size={20} strokeWidth={2.2} />
 							</button>
 						)}
-						{item && verb && !editing && item.key !== "command:sign-in" && (
+						{item && verb && !editing && (
 							<div
 								className={`${FLOAT} right-2 bottom-2 flex items-center px-[5px] max-phone:right-3 max-phone:bottom-3 max-phone:h-12`}
 							>
@@ -1101,10 +1167,10 @@ export function Window({
 				) : (
 					<button
 						type="button"
-						onClick={() => signIn()}
+						onClick={() => askToSignIn(false)}
 						className={`${FLOAT} ${CORNER} flex items-center gap-[9px] pr-[18px] pl-[15px] font-semibold ${PRESS}`}
 					>
-						<GoogleMark />
+						<LogIn size={17} strokeWidth={2.2} />
 						{signingIn ? "Waiting…" : "Sign in"}
 					</button>
 				)}
@@ -1122,8 +1188,8 @@ export function Window({
 					tabs={{
 						open: tab,
 						onHome: home,
-						onNotes: clear,
-						onAbout: () => show("about"),
+						onNotes: () => setView(REST),
+						onAbout: () => show(ABOUT),
 					}}
 				/>
 				<PasteButton onClick={pasteCopied} />
@@ -1131,7 +1197,15 @@ export function Window({
 			{reading && large && (
 				<Reader
 					version={notes.version ?? LATEST}
-					onClose={() => setLarge(false)}
+					onClose={() => {
+						if (!place.back()) {
+							void navigate({
+								to: ".",
+								search: { full: undefined },
+								replace: true,
+							});
+						}
+					}}
 				>
 					{children}
 				</Reader>

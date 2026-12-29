@@ -25,7 +25,8 @@ type Props = {
 	/** Not signed in. Otherwise it is an account without links. */
 	guest: boolean;
 	busy: boolean;
-	onSignIn: () => void;
+	onGoogle: () => void;
+	onSignUp: () => void;
 	/** People can add a domain of their own. */
 	domains: boolean;
 };
@@ -66,7 +67,7 @@ const Example = ({ guest, busy }: Pick<Props, "guest" | "busy">) => (
 	</div>
 );
 
-const Perks = ({ busy, onSignIn, domains }: Omit<Props, "guest">) => (
+const Perks = ({ busy, onGoogle, onSignUp, domains }: Omit<Props, "guest">) => (
 	<div className="grid gap-4">
 		<p className="text-dim">With an account</p>
 		<ul className={cn("grid gap-3", domains ? "grid-cols-2" : "grid-cols-3")}>
@@ -83,10 +84,15 @@ const Perks = ({ busy, onSignIn, domains }: Omit<Props, "guest">) => (
 				</li>
 			))}
 		</ul>
-		<Button onClick={onSignIn}>
-			<GoogleMark />
-			{busy ? "Waiting for Google…" : "Sign in with Google"}
-		</Button>
+		<div className="flex flex-wrap gap-2.5">
+			<Button onClick={onGoogle}>
+				<GoogleMark />
+				{busy ? "Waiting for Google…" : "Sign in with Google"}
+			</Button>
+			<Button look="quiet" onClick={onSignUp}>
+				Use a username
+			</Button>
+		</div>
 	</div>
 );
 

@@ -20,10 +20,19 @@ import type { Link, User } from "@/links/use-links";
 import type { Look } from "@/look/look";
 import type { ActionItem } from "./rows";
 
+export const ABOUT = "command:about";
+export const ACCOUNT = "command:account";
+export const DOMAINS = "command:domains";
+export const KEYS = "command:keys";
 export const LOOK = "command:look";
+export const NEW = "command:new";
+export const SIGN_IN = "command:sign-in";
+export const SIGN_UP = "command:sign-up";
 
 export type Filter = {
 	key: string;
+	/** What the address calls it, as in /?show=password. */
+	show: string;
 	icon: LucideIcon;
 	name: string;
 	test: (link: Link) => boolean;
@@ -31,9 +40,10 @@ export type Filter = {
 	none: string;
 };
 
-const FILTERS: Filter[] = [
+export const FILTERS: Filter[] = [
 	{
 		key: "command:locked",
+		show: "password",
 		icon: Lock,
 		name: "Links with a password",
 		test: (l) => l.locked,
@@ -41,6 +51,7 @@ const FILTERS: Filter[] = [
 	},
 	{
 		key: "command:ending",
+		show: "expiring",
 		icon: Clock,
 		name: "Links that expire",
 		test: (l) => l.expiresAt !== null,
@@ -48,6 +59,7 @@ const FILTERS: Filter[] = [
 	},
 	{
 		key: "command:quiet",
+		show: "unused",
 		icon: ChartNoAxesColumn,
 		name: "Links nobody opened in 30 days",
 		test: (l) => sum(l.days) === 0,
@@ -131,7 +143,6 @@ export function commandsFor({
 	phone: boolean;
 	canAddDomains: boolean;
 	dark: boolean;
-	signIn: () => void;
 	signOut: () => void;
 	changeLook: (part: Partial<Look>) => void;
 	show: () => void;
@@ -139,17 +150,16 @@ export function commandsFor({
 }) {
 	const commands: (Omit<ActionItem, "kind"> | null | false)[] = [
 		!user && {
-			key: "command:sign-in",
+			key: SIGN_IN,
 			icon: LogIn,
 			hue: "violet",
-			name: "Sign in with Google",
-			detail: "Keep and change your links",
-			find: "login account register",
-			verb: "Sign in",
-			run: to.signIn,
+			name: "Sign in",
+			detail: "Or create an account",
+			find: "login log account register signup up join google username password",
+			run: (pane) => pane.enter(),
 		},
 		{
-			key: "command:new",
+			key: NEW,
 			icon: Plus,
 			hue: "pink",
 			name: "New link",
@@ -158,17 +168,17 @@ export function commandsFor({
 			run: (pane) => pane.enter(),
 		},
 		user && {
-			key: "command:account",
+			key: ACCOUNT,
 			icon: UserIcon,
 			hue: "blue",
 			name: "Account",
 			detail: user.name,
-			find: "profile email delete me settings",
+			find: "profile email delete me settings password username google connect",
 			run: to.show,
 		},
 		!!user &&
 			canAddDomains && {
-				key: "command:domains",
+				key: DOMAINS,
 				icon: Globe,
 				hue: "violet",
 				name: "Your own domains",
@@ -214,7 +224,7 @@ export function commandsFor({
 			);
 		}),
 		!phone && {
-			key: "command:keys",
+			key: KEYS,
 			icon: Keyboard,
 			hue: "slate",
 			name: "Keyboard shortcuts",
@@ -223,7 +233,7 @@ export function commandsFor({
 			run: to.show,
 		},
 		{
-			key: "command:about",
+			key: ABOUT,
 			icon: Info,
 			hue: "pink",
 			name: "About Teensy",
@@ -236,7 +246,7 @@ export function commandsFor({
 			icon: LogOut,
 			hue: "slate",
 			name: "Sign out",
-			detail: user.email,
+			detail: user.handle,
 			find: "logout leave exit",
 			verb: "Sign out",
 			run: to.signOut,

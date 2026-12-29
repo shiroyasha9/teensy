@@ -15,14 +15,26 @@ export const MAX_PICTURES = 100;
 export const MAX_CARD_TITLE = 120;
 export const MAX_CARD_TEXT = 300;
 
+/** The pages of the app. Each one has a route. */
+export const PAGES = [
+	"about",
+	"account",
+	"appearance",
+	"blogs",
+	"domains",
+	"login",
+	"new",
+	"shortcuts",
+	"signup",
+] as const;
+
 /** Real paths, on every domain. */
-const PATHS = new Set([
+const PATHS = new Set<string>([
+	...PAGES,
 	"_serverFn",
 	"_vercel",
 	"api",
-	"appearance",
 	"assets",
-	"blogs",
 	"sitemap.xml",
 	"walls",
 ]);
@@ -40,7 +52,6 @@ const RESERVED = new Set([
 	"anuj",
 	"gh",
 	"google",
-	"login",
 	"me",
 	"mubin",
 	"multiple",

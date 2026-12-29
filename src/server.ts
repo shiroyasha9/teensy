@@ -1,12 +1,13 @@
 import { findSite, siteOf } from "@/domains/site.server";
 import { PICTURES, servePicture } from "@/links/picture.server";
-import { safeDestination } from "@/links/rules";
+import { PAGES, safeDestination } from "@/links/rules";
 import { openLink, redirectTo, slugOf } from "@/links/visit.server";
 import { db } from "@/server/db";
 import { env, isProduction } from "@/server/env";
 
-const APP_PATHS =
-	/^\/($|api\/|appearance\/?$|blogs(\/|$)|sitemap\.xml$|_serverFn\/|@|node_modules\/|src\/)/;
+const APP_PATHS = new RegExp(
+	String.raw`^/($|api/|(${PAGES.join("|")})/?$|blogs/|sitemap\.xml$|_serverFn/|@|node_modules/|src/)`,
+);
 
 const notFound = () => new Response("Not found", { status: 404 });
 

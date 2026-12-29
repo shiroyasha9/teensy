@@ -85,6 +85,13 @@
       "when": 1798490135883,
       "tag": "0011_own_domains_and_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798517469720,
+      "tag": "0012_usernames",
+      "breakpoints": true
     }
   ]
 }
