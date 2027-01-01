@@ -25,6 +25,7 @@ import {
 	createLinks,
 	deleteAccount,
 	deleteLinks,
+	listGuestLinks,
 	listLinks,
 	restoreLink,
 	updateLink,
@@ -326,12 +327,14 @@ describe("changing links", () => {
 });
 
 describe("links made before signing in", () => {
-	test("move to the account, and nobody else's links do", async () => {
+	test("show to their maker and move to the account, and nobody else's links do", async () => {
 		const guest = await add("guest", { ownerId: null });
 		const gone = await add("gone", { ownerId: null, deletedAt: new Date() });
 		const yours = await add("yours", { ownerId: "you" });
 		const other = await add("other", { ownerId: null });
 		const ids = [guest.id, gone.id, yours.id];
+		const shown = await listGuestLinks(db, ids);
+		expect(shown.map((l) => l.alias)).toEqual(["guest"]);
 		expect(await adoptLinks(db, "me", ids)).toBe(1);
 		expect((await read(guest.id))?.ownerId).toBe("me");
 		expect((await read(gone.id))?.ownerId).toBeNull();

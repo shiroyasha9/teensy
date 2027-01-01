@@ -4,7 +4,7 @@ import {
 	createdText,
 	expiredAgo,
 	expiryColor,
-	expiryText,
+	expiryDay,
 	lastOpened,
 	plural,
 	pretty,
@@ -149,10 +149,12 @@ export function Detail({
 					<Fact name="Created">{createdText(link, links.timeZone)}</Fact>
 					<Fact name="Password">{link.locked ? "On" : "Off"}</Fact>
 					<Fact name="Expires">
-						<span className={expiryColor(link)}>{expiryText(link)}</span>
+						<span className={expiryColor(link)}>
+							{expiryDay(link, links.timeZone)}
+						</span>
 					</Fact>
 					{link.fallback && (
-						<Fact name={"Then\u00a0opens"}>
+						<Fact name={"Then\u00a0goes\u00a0to"}>
 							<span title={link.fallback} className="block truncate">
 								{pretty(link.fallback)}
 							</span>
@@ -162,21 +164,25 @@ export function Detail({
 				</dl>
 				<button
 					type="button"
-					aria-label="Download the QR code"
-					title="Download the QR code"
 					onClick={() => links.saveQr(link)}
-					className="group relative w-[116px] flex-none overflow-hidden rounded-xl max-narrow:hidden max-phone:block"
+					className="group w-[116px] flex-none max-narrow:hidden max-phone:block"
 				>
-					<Qr address={links.web(link)} />
-					<span className="absolute inset-0 grid place-items-center bg-black/55 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
-						<Download size={26} />
+					<span className="relative block overflow-hidden rounded-xl">
+						<Qr address={links.web(link)} />
+						<span className="absolute inset-0 grid place-items-center bg-black/55 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+							<Download size={26} />
+						</span>
+					</span>
+					<span className="block pt-1.5 text-[13px] text-dim group-hover:text-ink">
+						Save QR code
 					</span>
 				</button>
 			</div>
 			{!links.user && (
 				<p className="text-dim">
-					Sign in on this browser within 7 days to change this link and see how
-					often it is opened.
+					{!link.expiresAt && "This link keeps working. "}To change it or see
+					how often it is opened, sign in on this browser within 7 days of
+					making it.
 				</p>
 			)}
 		</div>

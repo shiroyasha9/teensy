@@ -11,7 +11,7 @@ import { Title } from "./title";
 const LONG =
 	"https://www.google.com/maps/dir/Bengaluru/Goa/@14.02,74.9,8z/data=!4m2!4m1!3e0";
 const PERKS = [
-	["violet", Bookmark, "Keep and change your links"],
+	["violet", Bookmark, "Change a link after you share it"],
 	["blue", ChartNoAxesColumn, "Count the opens"],
 	["pink", ImagePlus, "Choose the preview in chats"],
 ] as const;
@@ -74,7 +74,7 @@ const Example = ({ guest, busy }: Pick<Props, "guest" | "busy">) => (
 		</div>
 		{guest ? (
 			<p className="text-[17px]">
-				Paste yours above.{" "}
+				Paste yours above. You get a QR code too.{" "}
 				<span className="phone:text-dim">Free, no account needed.</span>
 			</p>
 		) : (

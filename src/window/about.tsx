@@ -69,6 +69,9 @@ export const About = ({ usernames }: { usernames: boolean }) => (
 					Tell me on GitHub
 				</a>
 			</Fact>
+			<Fact name="Saved when you make a link">
+				Its name, where it goes and its settings
+			</Fact>
 			<Fact name="Saved when a link is opened">
 				The time, not who opened it
 			</Fact>

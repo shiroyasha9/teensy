@@ -111,6 +111,7 @@ import { PhoneExample, PhonePerks, Welcome } from "./welcome";
 const TILES = 8;
 // More rows than this make typing slow, and nobody reads them.
 const MOST_FOUND = 100;
+const COMMANDS = "What you can do";
 
 const asItem = (link: Link): LinkItem => ({
 	key: `link:${link.id}`,
@@ -118,7 +119,12 @@ const asItem = (link: Link): LinkItem => ({
 	link,
 });
 
-type Kept = { text: string; name?: string };
+type Kept = {
+	text: string;
+	name?: string;
+	/** They were about to make a preview for chats. */
+	card?: boolean;
+};
 /** What was typed has to survive signing in, which may leave the page. */
 const draftText = {
 	save(draft: Kept) {
@@ -220,7 +226,9 @@ export function Window({
 		draftText.save({
 			// Not the words that found this command.
 			text: filledIn || (making || typed.kind === "many" ? text : ""),
-			name: newName,
+			// The link that they filled in has its name with it.
+			name: filledIn ? undefined : newName,
+			card: filledIn !== undefined,
 		});
 	/** The address can't bring back what was pasted, so going back must not lose it. */
 	const unsaved = () => {
@@ -269,7 +277,8 @@ export function Window({
 	};
 	/** On a phone this brings up the sheet, which the back button closes. */
 	const openPane = (part?: Partial<View>) => {
-		if (phone && !inPane) {
+		// Right after the page has loaded, `phone` is not known yet.
+		if (isPhone() && !inPane) {
 			place.jump();
 		}
 		patch({ inPane: true, ...part });
@@ -406,7 +415,7 @@ export function Window({
 			if (!(found.length || running.length || aliasProblem(name))) {
 				return [
 					["New link", [createNamed(name)]],
-					["Commands", commands],
+					[COMMANDS, commands],
 				];
 			}
 			// A command goes before links that only have the word in their address, but Enter must not sign out by surprise.
@@ -419,7 +428,7 @@ export function Window({
 				);
 			const lists: [string, (LinkItem | ActionItem)[]][] = [
 				["Links", found.map(asItem)],
-				["Commands", running],
+				[COMMANDS, running],
 			];
 			return commandsFirst ? lists.reverse() : lists;
 		}
@@ -427,11 +436,11 @@ export function Window({
 		return user
 			? [
 					[tiles.length ? "Everything else" : "Your links", rest],
-					["Commands", commands],
+					[COMMANDS, commands],
 				]
 			: [
-					["Made just now", rest],
-					["Commands", commands],
+					["Made in this browser", rest],
+					[COMMANDS, commands],
 				];
 	})().filter(([, items]) => items.length > 0);
 
@@ -594,7 +603,7 @@ export function Window({
 				},
 				{
 					icon: Download,
-					name: "Download QR code",
+					name: "Save QR code",
 					run: () => links.saveQr(link),
 				},
 				...(user
@@ -792,13 +801,18 @@ export function Window({
 		// Signing in happens elsewhere. On any other page it is a leftover.
 		const kept = asksToSignIn ? null : draftText.take();
 		const before = !reading && isRest(view) ? kept : null;
-		if (before?.name || before?.text) {
+		if (before?.name || before?.text || before?.card) {
 			setBegun(before);
 		}
 		if (before?.name) {
 			startNew(before.name);
 		} else if (before?.text) {
 			type(before.text);
+			if (user) {
+				openPane();
+			}
+		} else if (user && before?.card) {
+			show(PREVIEW);
 		} else if (
 			newName ||
 			(!isPhone() &&
@@ -838,6 +852,7 @@ export function Window({
 		click(asItem(one));
 		focusOnDesktop();
 	};
+	const isBegun = !!newName && newName === begun.name;
 	const details = () => {
 		if (reading) {
 			return children;
@@ -919,6 +934,7 @@ export function Window({
 					ref={form}
 					typed={making}
 					atHome={text === begun.text}
+					showCard={begun.card && text === begun.text}
 					links={links}
 					onSignIn={(filledIn) => askToSignIn(false, filledIn)}
 					onShow={showLink}
@@ -960,8 +976,8 @@ export function Window({
 					<Create
 						key={`${item.key}:${newName}`}
 						name={newName}
-						showCard={item.key === PREVIEW}
-						atHome={!!newName && newName === begun.name}
+						showCard={item.key === PREVIEW || (isBegun && begun.card)}
+						atHome={isBegun}
 						links={links}
 						onSignIn={(filledIn) => askToSignIn(false, filledIn)}
 						onDone={created}
@@ -1059,7 +1075,7 @@ export function Window({
 							}
 						}}
 						placeholder={placeholder(!!filter, !!user)}
-						aria-label="Search links, paste a URL, or type a command"
+						aria-label={placeholder(!!filter, !!user)}
 						autoComplete="off"
 						autoCapitalize="off"
 						autoCorrect="off"
@@ -1188,7 +1204,8 @@ export function Window({
 										<Keys keys="↵" />
 									</span>
 								</button>
-								{link && (
+								{/* The sheet of a guest has all of them. */}
+								{link && (user || !phone) && (
 									<button
 										type="button"
 										data-menu

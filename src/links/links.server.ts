@@ -99,6 +99,13 @@ const toLink = (
 const mine = (ownerId: string) =>
 	and(eq(teensy.ownerId, ownerId), isNull(teensy.deletedAt));
 
+const unclaimed = (ids: number[]) =>
+	and(
+		inArray(teensy.id, ids),
+		isNull(teensy.ownerId),
+		isNull(teensy.deletedAt),
+	);
+
 export async function listLinks(db: Db, ownerId: string, timeZone: string) {
 	const day = sql<number>`((now() at time zone ${timeZone})::date - (${visit.createdAt} at time zone ${timeZone})::date)`;
 	const people = and(mine(ownerId), eq(visit.bot, false));
@@ -454,18 +461,22 @@ async function isFree(tx: Db, slug: string, domainId: number | null) {
 	return (await tx.$count(teensy, liveOn(slug, domainId))) === 0;
 }
 
+/** The links of someone without an account. `ids` come from the cookie of their browser. */
+export async function listGuestLinks(db: Db, ids: number[]) {
+	const rows = await db
+		.select()
+		.from(teensy)
+		.where(unclaimed(ids))
+		.orderBy(desc(teensy.id));
+	return rows.map((row) => toLink(row, null));
+}
+
 /** Gives links that were made without an account to the person who made them. */
 export async function adoptLinks(db: Db, ownerId: string, ids: number[]) {
 	const moved = await db
 		.update(teensy)
 		.set({ ownerId })
-		.where(
-			and(
-				inArray(teensy.id, ids),
-				isNull(teensy.ownerId),
-				isNull(teensy.deletedAt),
-			),
-		)
+		.where(unclaimed(ids))
 		.returning({ id: teensy.id });
 	return moved.length;
 }

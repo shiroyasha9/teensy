@@ -10,7 +10,7 @@ import { env } from "@/server/env";
 // their ids, signed, so nobody can claim a link by guessing its number.
 const COOKIE = "guest-links";
 const KEPT = 100;
-// Short, because on a shared computer the next person to sign in gets the links.
+// Short, because on a shared computer the next person sees the links, and gets them by signing in.
 const DAYS = 7;
 
 const sign = (ids: string) =>

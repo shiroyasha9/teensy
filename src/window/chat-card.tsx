@@ -198,7 +198,12 @@ export function ChatCard({
 }) {
 	const [open, setOpen] = useState(startsOpen || !!card);
 	return (
-		<Fold name={NAME} open={open} onToggle={() => setOpen(!open)}>
+		<Fold
+			name={NAME}
+			detail="Your own picture and text"
+			open={open}
+			onToggle={() => setOpen(!open)}
+		>
 			{onSignIn ? (
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-on p-4">
 					<p className="min-w-[24ch] flex-1">

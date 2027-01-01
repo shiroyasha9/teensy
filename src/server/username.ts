@@ -23,6 +23,7 @@ export function usernameProblem(name: string) {
 		: "Use only letters, numbers, dots, - and _ in your username";
 }
 
+export const PASSWORD_HINT = `At least ${SHORTEST_PASSWORD} characters`;
 export function passwordProblem(password: string) {
 	if (password.length < SHORTEST_PASSWORD) {
 		return `Use at least ${SHORTEST_PASSWORD} characters for your password`;

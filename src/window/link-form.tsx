@@ -1,3 +1,4 @@
+import { useHydrated } from "@tanstack/react-router";
 import { ChevronDown, Shuffle } from "lucide-react";
 import {
 	type ComponentProps,
@@ -46,7 +47,8 @@ const EXPIRY = [
 const isDate = (expires: string) => expires === "date" || expires.includes("-");
 const hoursOf = (expires: string) =>
 	isDate(expires)
-		? (Date.parse(`${expires}T23:59:59`) - Date.now()) / HOUR
+		? // Not the last second: by the time it is saved, that would be the next day.
+			(Date.parse(`${expires}T23:55:00`) - Date.now()) / HOUR
 		: Number(expires);
 const dateProblem = (expires: string) => {
 	if (!isDate(expires)) {
@@ -73,6 +75,7 @@ function NameField({
 	value,
 	onChange,
 	onShuffle,
+	link,
 }: {
 	links: Links;
 	domain: string | null;
@@ -80,11 +83,26 @@ function NameField({
 	value: string;
 	onChange: (alias: string) => void;
 	onShuffle?: () => void;
+	/** The link that has a name already. */
+	link?: Link;
 }) {
 	const own = readyDomains(links);
 	const host = domain ?? links.host;
+	// The name with a space after it, which becomes a dash once something follows. A phone adds one after a word that it completes.
+	const [spaced, setSpaced] = useState("");
+	// Some old names have a space, and can be typed back.
+	const dash = link?.alias.includes(" ") ? " " : "-";
+	const moves = value !== link?.alias || domain !== link.domain;
+	const capitals =
+		moves && /[A-Z]/.test(value) ? "People have to type the capitals too" : "";
 	return (
-		<Field label="Name" wide>
+		<Field
+			label="Name"
+			note={
+				link && moves ? "The old link and QR code will stop working" : capitals
+			}
+			wide
+		>
 			{(id) => (
 				<div className="flex items-center rounded-xl bg-field pl-3 inset-ring inset-ring-line focus-within:inset-ring-2 focus-within:inset-ring-ink">
 					<span className="relative flex max-w-[55%] flex-none items-center text-[15px] text-dim max-phone:text-base">
@@ -112,8 +130,19 @@ function NameField({
 					<TextBox
 						id={id}
 						name="alias"
-						value={value}
-						onChange={(e) => onChange(e.target.value.trim())}
+						value={spaced === value && value ? `${value} ` : value}
+						onChange={({ target }) => {
+							const typed = target.value;
+							const at = target.selectionStart ?? typed.length;
+							const name = typed.trim().replace(/\s+/g, dash);
+							if (at < typed.length && name !== typed) {
+								// React would put the cursor at the end.
+								target.value = name;
+								target.setSelectionRange(at, at);
+							}
+							setSpaced(/\s$/.test(typed) ? name : "");
+							onChange(name);
+						}}
 						onFocus={(e) => e.target.select()}
 						className="bg-transparent pl-px font-semibold inset-ring-0 focus:inset-ring-0"
 					/>
@@ -205,7 +234,7 @@ function Options({
 				</Field>
 			)}
 			{expires && (
-				<Field label="Then send people to" wide>
+				<Field label="After that, send people to" wide>
 					{(id) => (
 						<TextBox
 							id={id}
@@ -255,7 +284,12 @@ function Tags({
 		return null;
 	}
 	return (
-		<Fold name="Campaign tags" open={open} onToggle={() => setOpen(!open)}>
+		<Fold
+			name="Campaign tags"
+			detail="For your website analytics"
+			open={open}
+			onToggle={() => setOpen(!open)}
+		>
 			<div className="grid grid-cols-3 gap-3 max-phone:grid-cols-1">
 				{TAGS.map((tag) => (
 					<Field key={tag} label={TAG_NAMES[tag][0]}>
@@ -433,7 +467,8 @@ const Shorter = ({ url, short }: { url: string; short: string }) => (
 				{plural(url.length, "character")}
 			</span>
 		</p>
-		<div className="flex items-center">
+		{/* The count goes to a line nobody sees when there is no room for it. */}
+		<div className="flex h-10 flex-wrap items-center overflow-hidden">
 			<p
 				style={{ width: `${(short.length / url.length) * 100}%` }}
 				className="flex h-9 max-w-[70%] min-w-fit animate-shorten items-center overflow-hidden rounded-full bg-sun pr-6 pl-3 font-semibold whitespace-nowrap text-black"
@@ -479,7 +514,8 @@ export function Create({
 	onDone: (link: Link) => void;
 	ref?: Ref<CreateHandle>;
 }) {
-	const [made] = useState(newAlias);
+	const hydrated = useHydrated();
+	const [made] = useState(hydrated ? newAlias : links.firstAlias);
 	const [chosen, setChosen] = useState(name);
 	const alias = chosen ?? ((typed?.kind === "url" && typed.alias) || made);
 	const [address, setAddress] = useState("");
@@ -625,7 +661,7 @@ export function Create({
 					hint={
 						links.user
 							? ""
-							: "Create it now. To change it later, sign in on this browser within 7 days."
+							: `${draft.expires ? "" : "The link keeps working. "}To change it later, sign in on this browser within 7 days.`
 					}
 				>
 					{busy ? "Creating…" : "Create and copy"}
@@ -729,7 +765,6 @@ export function Edit({
 		<>
 			<Title host={domain ?? links.host}>{alias || "…"}</Title>
 			<Form ref={form} onSave={save}>
-				<NameField {...draft.name} value={alias} onChange={setAlias} />
 				<Field label="Goes to" wide>
 					{(id) => (
 						<TextBox
@@ -740,6 +775,12 @@ export function Edit({
 						/>
 					)}
 				</Field>
+				<NameField
+					{...draft.name}
+					link={link}
+					value={alias}
+					onChange={setAlias}
+				/>
 				<Options {...draft.options} />
 				<ChatCard {...draft.chat} />
 				<Tags url={url} onChange={setAddress} />

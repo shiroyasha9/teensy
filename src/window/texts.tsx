@@ -21,7 +21,7 @@ export const Text = ({
 const SHORTCUTS = [
 	["Move", "↑ ↓"],
 	["Open the selected link", "↵"],
-	["Open a tile", "⌥ 1–8"],
+	["Open one of the top eight links", "⌥ 1–8"],
 	["All actions", "⌘ K"],
 	["Copy link", "⌘ C"],
 	["Edit", "⌘ E"],

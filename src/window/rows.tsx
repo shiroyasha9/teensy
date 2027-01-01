@@ -1,7 +1,14 @@
 import { ArrowUpRight, Clock, Lock, type LucideIcon } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import type { Release } from "@/blog/releases";
-import { expiryColor, expiryText, leftText, pretty } from "@/links/format";
+import {
+	expiryColor,
+	expiryText,
+	leftText,
+	plural,
+	pretty,
+	sum,
+} from "@/links/format";
 import type { Link, Links } from "@/links/use-links";
 import { GlassTiles } from "@/look/glass";
 import { IconButton } from "@/ui/button";
@@ -145,6 +152,11 @@ function Row({
 					</span>
 				)}
 			</button>
+			{isLink && act.links.user && item.link.total > 0 && (
+				<span className="flex-none pr-2 text-[13px] text-dim tabular-nums group-hover:hidden group-data-[on=true]:hidden max-phone:hidden">
+					{plural(item.link.total, "open")}
+				</span>
+			)}
 			{isLink && (
 				<span className="hidden flex-none gap-0.5 group-hover:flex group-data-[on=true]:flex max-phone:flex">
 					<CopyIcon link={item.link} links={act.links} />
@@ -217,7 +229,11 @@ export const Tiles = ({
 	onRun,
 }: { items: LinkItem[]; selected?: Item } & Omit<Actions, "links">) => (
 	<GlassTiles>
-		<h2 className={cn(HEAD, "max-phone:sr-only")}>Most used</h2>
+		<h2 className={cn(HEAD, "max-phone:sr-only")}>
+			{items.some(({ link }) => sum(link.days) > 0)
+				? "Most opened in the last 30 days"
+				: "Your links"}
+		</h2>
 		<ul
 			data-tiles
 			className="grid grid-cols-4 gap-[9px] px-1 pt-0.5 pb-1.5 max-narrow:grid-cols-2 max-phone:grid-cols-4 max-phone:gap-2.5 max-phone:px-0"

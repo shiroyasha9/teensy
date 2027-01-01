@@ -79,8 +79,9 @@ export function aliasProblem(alias: string, onOwnDomain = false) {
 	if (!alias) {
 		return "Give it a name";
 	}
-	if (!/^[\w-]+$/.test(alias)) {
-		return "Use letters, numbers, - and _";
+	const odd = alias.match(/[^\w-]/u)?.[0];
+	if (odd) {
+		return `A name can’t have ${odd.trim() ? `“${odd}”` : "a space"} in it. Use letters, numbers, - and _`;
 	}
 	if (alias.length > MAX_ALIAS) {
 		return `Use at most ${MAX_ALIAS} characters`;
@@ -190,6 +191,20 @@ function asUrl(text: string) {
 		: "";
 }
 
+/** An address without the quotes, brackets and stops that a message puts around it. */
+function bare(part: string) {
+	let text = part.replace(/^[(<"'“‘*]+/, "");
+	for (;;) {
+		const cut = text.replace(/[>"'”’*,.;:!?…]+$/, "");
+		const closes = cut.split(")").length > cut.split("(").length;
+		const next = closes && cut.endsWith(")") ? cut.slice(0, -1) : cut;
+		if (next === text) {
+			return text;
+		}
+		text = next;
+	}
+}
+
 export type Typed =
 	| { kind: "empty" }
 	| { kind: "words"; text: string }
@@ -210,7 +225,10 @@ export function readInput(raw: string): Typed {
 		return { kind: "empty" };
 	}
 	const parts = text.split(/\s+/);
-	const urls = parts.map(asUrl);
+	// A comma at the end of an address is from a list.
+	const urls = parts.map((part) =>
+		asUrl(parts.length > 1 ? part.replace(/[,;]+$/, "") : part),
+	);
 	const [first = "", second = ""] = urls;
 	if (urls.length > 1 && urls.every(Boolean)) {
 		return urls.length > MAX_AT_ONCE
@@ -221,7 +239,18 @@ export function readInput(raw: string): Typed {
 		return { kind: "url", url: first };
 	}
 	if (parts.length === 2 && second) {
-		return { kind: "url", url: second, alias: parts[0]?.replace(/^\//, "") };
+		return {
+			kind: "url",
+			url: second,
+			alias: parts[0]?.replace(/^\/|:$/g, ""),
+		};
+	}
+	// A message with links in it.
+	const inside = parts
+		.filter((part) => /https?:\/\//i.test(part))
+		.flatMap((part) => asUrl(bare(part)) || []);
+	if (parts.length > 2 && inside.length) {
+		return readInput(inside.join(" "));
 	}
 	if (/^[a-z][a-z\d+.-]*:/i.test(text)) {
 		return {

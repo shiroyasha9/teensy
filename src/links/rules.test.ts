@@ -111,6 +111,17 @@ describe("readInput", () => {
 			number: "+14155550123",
 			guessed: false,
 		});
+		const message =
+			"see *https://a.com/b*, (https://e.org/Goa_(state)) and “https://c.com/d”. Thanks";
+		expect(readInput(message)).toEqual({
+			kind: "many",
+			urls: ["https://a.com/b", "https://e.org/Goa_(state)", "https://c.com/d"],
+		});
+		expect(readInput("https://a.com/b, https://c.com/d")).toEqual({
+			kind: "many",
+			urls: ["https://a.com/b", "https://c.com/d"],
+		});
+		expect(readInput("the menu: https://a.com/b").kind).toBe("url");
 		expect(readInput("sign out")).toEqual({ kind: "words", text: "sign out" });
 		expect(readInput("javascript:alert(1)").kind).toBe("refused");
 	});

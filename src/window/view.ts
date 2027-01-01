@@ -149,7 +149,7 @@ export function addressOf(
 	if (page) {
 		return { to: page[0] as Page, search: newSearch({ name: newName, card }) };
 	}
-	// A guest's links are only in this tab, so an address could not bring them back.
+	// For a guest the address of a link asks to sign in, because they have their links for a week only.
 	const link =
 		seen && user ? links.find((l) => `link:${l.id}` === key) : undefined;
 	return {

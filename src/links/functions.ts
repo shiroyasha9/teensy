@@ -25,6 +25,7 @@ import {
 	deleteLinks,
 	type Link,
 	type LinkChange,
+	listGuestLinks,
 	listLinks,
 	type NewLink,
 	no,
@@ -38,6 +39,7 @@ import {
 	MAX_CARD_TITLE,
 	MAX_HOURS,
 	MAX_PICTURE,
+	newAlias,
 	withQuery,
 } from "./rules";
 import { unlockLink } from "./unlock.server";
@@ -89,6 +91,11 @@ async function bringGuestLinks(ownerId: string) {
 	return moved;
 }
 
+function guestLinks(): Promise<Link[]> {
+	const ids = guestLinkIds();
+	return ids.length ? listGuestLinks(db, ids) : Promise.resolve([]);
+}
+
 export type Home = Awaited<ReturnType<typeof getHome>>;
 export const getHome = createServerFn().handler(async () => {
 	const zone = timeZone();
@@ -101,7 +108,7 @@ export const getHome = createServerFn().handler(async () => {
 				canAddDomains ? listDomains(db, found.id) : [],
 				waysIn(db, found.id),
 			])
-		: [[], [], null];
+		: [await guestLinks(), [], null];
 	const user: User | null =
 		session && ways
 			? {
@@ -127,6 +134,8 @@ export const getHome = createServerFn().handler(async () => {
 		moved,
 		sampleSignIn: hasSamples && !env.GOOGLE_ID,
 		hasUsernames,
+		/** For a form that is on the page when it opens, so that the server and the browser show the same one. */
+		firstAlias: newAlias(),
 	};
 });
 

@@ -4,7 +4,6 @@ import {
 	useQueryClient,
 	useSuspenseQuery,
 } from "@tanstack/react-query";
-import { useState } from "react";
 import { copyAndTell, copyText } from "@/ui/copy-text";
 import { toast } from "@/ui/toast";
 import { hasExpired, pathOf, plural, site } from "./format";
@@ -51,10 +50,7 @@ const loadQr = () => import("@/ui/qr");
 export function useLinks() {
 	const client = useQueryClient();
 	const { data: home } = useSuspenseQuery(homeQuery);
-	// Links made without an account are not in `home`, so only this tab can show them.
-	const [guestLinks, setGuestLinks] = useState<Link[]>([]);
-	const { user, host } = home;
-	const links = user ? home.links : guestLinks;
+	const { user, host, links } = home;
 
 	const send = (drafts: NewLink[]) =>
 		create({ data: { links: drafts, signedIn: !!user } }).catch(() => null);
@@ -68,13 +64,8 @@ export function useLinks() {
 		);
 		return { result: await sent, copied };
 	};
-	const setLinks = (change: (links: Link[]) => Link[]) => {
-		if (user) {
-			changeHome(client, (old) => ({ links: change(old.links) }));
-		} else {
-			setGuestLinks(change);
-		}
-	};
+	const setLinks = (change: (links: Link[]) => Link[]) =>
+		changeHome(client, (old) => ({ links: change(old.links) }));
 	const refresh = () => client.invalidateQueries(homeQuery);
 	const short = ({ alias, domain }: Place) => `${domain ?? host}/${alias}`;
 	/** The address to print, which is never the http of a computer in development. */
@@ -90,7 +81,6 @@ export function useLinks() {
 
 	return {
 		...home,
-		links,
 		short,
 		open(link: Link) {
 			const expired = hasExpired(link);

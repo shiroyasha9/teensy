@@ -56,6 +56,12 @@ export function leftText({ expiresAt }: Link) {
 	return left <= 0 ? "Expired" : `${span(left)} left`;
 }
 
+/** The day it ends on, or how long is left when that is less than a day. */
+export const expiryDay = (link: Link, timeZone: string) =>
+	link.expiresAt && link.expiresAt - Date.now() > DAY
+		? dateText(link.expiresAt, timeZone)
+		: expiryText(link);
+
 /** "3 days", or "5 hours" when it is less than a day. */
 const span = (ms: number) =>
 	ms < DAY

@@ -3,6 +3,7 @@ import type { Session } from "@/links/session";
 import {
 	FRESH_MINUTES,
 	LONGEST_PASSWORD,
+	PASSWORD_HINT,
 	passwordProblem,
 	usernameProblem,
 } from "@/server/username";
@@ -117,6 +118,7 @@ export function SignIn({
 							name="password"
 							type="password"
 							autoComplete={joining ? "new-password" : "current-password"}
+							placeholder={joining ? PASSWORD_HINT : undefined}
 							value={password}
 							onValue={setPassword}
 						/>

@@ -27,7 +27,7 @@ function whyNot(error: string, connecting: boolean) {
 
 type Search = { error?: string };
 
-/** The window stays when the address changes, and with it the links someone just made without an account. */
+/** The window stays when the address changes. */
 export const Route = createFileRoute("/_window")({
 	validateSearch: (search: Record<string, unknown>): Search => ({
 		/** Set by the sign-in when Google or the person said no. */

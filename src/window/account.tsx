@@ -11,6 +11,7 @@ import type { Links, User } from "@/links/use-links";
 import {
 	FRESH_MINUTES,
 	isFresh,
+	PASSWORD_HINT,
 	passwordProblem,
 	usernameProblem,
 } from "@/server/username";
@@ -133,6 +134,7 @@ function PasswordForm({ user, session, onDone }: FormProps) {
 				name="new-password"
 				type="password"
 				autoComplete="new-password"
+				placeholder={PASSWORD_HINT}
 				value={password}
 				onValue={setPassword}
 			/>

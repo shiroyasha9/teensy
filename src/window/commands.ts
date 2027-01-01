@@ -18,6 +18,7 @@ import {
 	User as UserIcon,
 } from "lucide-react";
 import { hasExpired, plural, sum } from "@/links/format";
+import { DAY } from "@/links/rules";
 import type { Link, User } from "@/links/use-links";
 import type { Look } from "@/look/look";
 import type { ActionItem } from "./rows";
@@ -73,8 +74,8 @@ export const FILTERS: Filter[] = [
 		show: "unused",
 		icon: ChartNoAxesColumn,
 		name: "Links nobody opened in 30 days",
-		test: (l) => sum(l.days) === 0,
-		none: "Every link was opened in the last 30 days",
+		test: (l) => sum(l.days) === 0 && l.createdAt < Date.now() - 30 * DAY,
+		none: "Every link older than 30 days was opened lately",
 	},
 ];
 
