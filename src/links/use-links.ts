@@ -85,11 +85,9 @@ export function useLinks() {
 		open(link: Link) {
 			const expired = hasExpired(link);
 			const target = expired ? link.fallback : link.url;
-			const url = target && safeDestination(target);
-			// Your own locked link needs no password: you made it.
-			const straight = link.locked && !expired ? url : null;
-			window.open(straight ?? address(link), "_blank", "noopener");
-			if (url && !straight) {
+			const asks = link.locked && !expired;
+			window.open(address(link), "_blank", "noopener");
+			if (target && safeDestination(target) && !asks) {
 				setLinks((all) =>
 					all.map((l) =>
 						l.id === link.id
@@ -102,7 +100,9 @@ export function useLinks() {
 					),
 				);
 			}
-			toast(`Opened ${target ? site(target) : short(link)} in a new tab`);
+			toast(
+				`Opened ${target && !asks ? site(target) : short(link)} in a new tab`,
+			);
 		},
 		web,
 		copy,

@@ -31,6 +31,7 @@ import {
 	chatName,
 	leadsTo,
 	linkAt,
+	nameOf,
 	plural,
 	pretty,
 	searchLinks,
@@ -222,14 +223,18 @@ export function Window({
 	const why = given && !own && urlProblem(given.url, links.host);
 	const typed: Typed = why ? { kind: "refused", why } : entered;
 	const making = own ? null : asLink(typed);
-	const saveDraft = (filledIn?: string) =>
+	/** Returns whether an address will come back. */
+	const saveDraft = (filledIn?: string) => {
+		// Not the words that found this command.
+		const begunText = filledIn || (making || typed.kind === "many" ? text : "");
 		draftText.save({
-			// Not the words that found this command.
-			text: filledIn || (making || typed.kind === "many" ? text : ""),
+			text: begunText,
 			// The link that they filled in has its name with it.
 			name: filledIn ? undefined : newName,
 			card: filledIn !== undefined,
 		});
+		return !!begunText;
+	};
 	/** The address can't bring back what was pasted, so going back must not lose it. */
 	const unsaved = () => {
 		if (asksToSignIn) {
@@ -464,9 +469,7 @@ export function Window({
 
 	/** `filledIn` is a link from the form on the right. */
 	const askToSignIn = (joining: boolean, filledIn?: string) => {
-		if (!asksToSignIn) {
-			saveDraft(filledIn);
-		}
+		const kept = !asksToSignIn && saveDraft(filledIn);
 		const pitched = item?.key === DOMAINS || item?.key === PREVIEW;
 		if (isPrivate || pitched) {
 			// Stays at its address, so that signing in shows what they came for.
@@ -475,7 +478,14 @@ export function Window({
 			}
 			patch({ key: joining ? PRIVATE_SIGN_UP : PRIVATE, inPane: true });
 		} else {
-			show(joining ? SIGN_UP : SIGN_IN);
+			const key = joining ? SIGN_UP : SIGN_IN;
+			if (asksToSignIn) {
+				// No step of its own, or closing would lead to the other of the two.
+				openPane({ key });
+			} else {
+				show(key);
+				patch({ kept });
+			}
 		}
 		if (!phone) {
 			focusPane();
@@ -541,8 +551,28 @@ export function Window({
 	/** The pasted address of a link stops being one when that link changes. */
 	const leaveOwn = own && { text: "" };
 	// With its key: the first row can be open without being selected.
-	const edit = () =>
-		openPane({ key: item?.key ?? "", editing: true, ...leaveOwn });
+	const edit = () => {
+		if (user || !link) {
+			openPane({ key: item?.key ?? "", editing: true, ...leaveOwn });
+			return;
+		}
+		// Asks to sign in, and is the form of this link after that.
+		void navigate({
+			to: "/",
+			search: { link: nameOf(link), edit: true },
+			// There it takes the place of the sheet with this link.
+			replace: phone,
+			...OVER,
+		});
+		setView({
+			...REST,
+			key: links.hasUsernames ? PRIVATE_SIGN_UP : PRIVATE,
+			inPane: true,
+		});
+		if (!phone) {
+			focusPane();
+		}
+	};
 	const remove = (target: Link) =>
 		leaveSheet(() => {
 			beforeGap();
@@ -606,16 +636,16 @@ export function Window({
 					name: "Save QR code",
 					run: () => links.saveQr(link),
 				},
+				{
+					icon: Pencil,
+					name: "Edit",
+					keys: "⌘ E",
+					key: "e",
+					inDetails: true,
+					run: edit,
+				},
 				...(user
 					? [
-							{
-								icon: Pencil,
-								name: "Edit",
-								keys: "⌘ E",
-								key: "e",
-								inDetails: true,
-								run: edit,
-							},
 							{
 								icon: Trash2,
 								name: "Delete",
@@ -651,7 +681,7 @@ export function Window({
 		},
 		actions: {
 			title: link ? links.short(link) : undefined,
-			actions: phone ? actions.filter((a) => !a.inDetails) : actions,
+			actions,
 		},
 	};
 
@@ -869,9 +899,10 @@ export function Window({
 					joining={joining}
 					why={
 						isPrivate
-							? "You need an account for this. After you sign in, you come back here."
+							? "You need a free account for this. Afterwards you come back here."
 							: undefined
 					}
+					kept={view.kept}
 					usernames={links.hasUsernames}
 					busy={signingIn}
 					session={session}
@@ -884,7 +915,7 @@ export function Window({
 			return (
 				<Text
 					title={`${typed.urls.length} links`}
-					text="Each one gets its own name."
+					text="Each one gets a random name."
 				>
 					<CreateMany
 						ref={form}
@@ -980,6 +1011,10 @@ export function Window({
 						atHome={isBegun}
 						links={links}
 						onSignIn={(filledIn) => askToSignIn(false, filledIn)}
+						onShow={(one) =>
+							// Not a step: coming back would find this form empty.
+							patch({ key: asItem(one).key, newName: undefined })
+						}
 						onDone={created}
 					/>
 				);

@@ -14,6 +14,7 @@ import {
 	aliasProblem,
 	asLink,
 	DAY,
+	GUEST_DAYS,
 	HOUR,
 	MAX_HOURS,
 	newAlias,
@@ -286,7 +287,7 @@ function Tags({
 	return (
 		<Fold
 			name="Campaign tags"
-			detail="For your website analytics"
+			detail="Only if you use website analytics"
 			open={open}
 			onToggle={() => setOpen(!open)}
 		>
@@ -331,12 +332,15 @@ export const Submit = ({
 	disabled,
 	problem,
 	hint,
+	fix,
 	onCancel,
 }: {
 	children: ReactNode;
 	disabled: boolean;
 	problem: string;
 	hint?: string;
+	/** What someone can do about the problem. */
+	fix?: { name: string; run: () => void };
 	onCancel?: () => void;
 }) => (
 	<div className="col-span-full mt-1 flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
@@ -352,17 +356,28 @@ export const Submit = ({
 			role="status"
 			className={cn("w-full empty:-mt-2.5", problem ? "text-bad" : "text-dim")}
 		>
-			{problem || hint}
+			{problem || hint}{" "}
+			{problem && fix && (
+				<button
+					type="button"
+					onClick={fix.run}
+					className="min-h-8 font-semibold text-ink underline underline-offset-3 max-phone:min-h-11"
+				>
+					{fix.name}
+				</button>
+			)}
 		</p>
 	</div>
 );
 
-const nameProblem = (
-	{ alias, domain }: Pick<Link, "alias" | "domain">,
-	links: Link[],
-	self?: Link,
-) => {
-	const same = (l?: Link) => l?.alias === alias && l.domain === domain;
+type Name = Pick<Link, "alias" | "domain">;
+const hasName =
+	({ alias, domain }: Name) =>
+	(l?: Link) =>
+		l?.alias === alias && l.domain === domain;
+
+const nameProblem = ({ alias, domain }: Name, links: Link[], self?: Link) => {
+	const same = hasName({ alias, domain });
 	if (same(self)) {
 		return "";
 	}
@@ -514,7 +529,7 @@ export function Create({
 	/** Gets what to type in the search field to have this link back. */
 	onSignIn: (draft: string) => void;
 	/** Selects a link that they have already. */
-	onShow?: (link: Link) => void;
+	onShow: (link: Link) => void;
 	onDone: (link: Link) => void;
 	ref?: Ref<CreateHandle>;
 }) {
@@ -574,6 +589,7 @@ export function Create({
 	const shorter = target && short <= target.url.length * 0.7 && (
 		<Shorter url={target.url} short={draft.site} />
 	);
+	const namesake = links.links.find(hasName({ alias, domain }));
 	const twin = typed && target && links.links.find(leadsTo(target.url));
 	return (
 		<>
@@ -609,7 +625,7 @@ export function Create({
 						You already have a link to this page:{" "}
 						<b className="font-semibold wrap-anywhere">{links.short(twin)}</b>
 					</p>
-					<Button look="quiet" onClick={() => onShow?.(twin)}>
+					<Button look="quiet" onClick={() => onShow(twin)}>
 						Show it
 					</Button>
 				</div>
@@ -662,10 +678,11 @@ export function Create({
 				<Submit
 					disabled={!!problem || !target || busy || loading}
 					problem={problem || draft.refused}
+					fix={namesake && { name: "Show it", run: () => onShow(namesake) }}
 					hint={
 						links.user
 							? ""
-							: `${draft.expires ? "" : "The link keeps working. "}To change it later, sign in on this browser within 7 days.`
+							: `${draft.expires ? "" : "The link keeps working. "}To change it later, sign in or make a free account in this browser within ${GUEST_DAYS} days.`
 					}
 				>
 					{busy ? "Creating…" : "Create and copy"}
@@ -769,7 +786,11 @@ export function Edit({
 		<>
 			<Title host={domain ?? links.host}>{alias || "…"}</Title>
 			<Form ref={form} onSave={save}>
-				<Field label="Goes to" wide>
+				<Field
+					label="Goes to"
+					note="The short link and QR code stay the same"
+					wide
+				>
 					{(id) => (
 						<TextBox
 							id={id}

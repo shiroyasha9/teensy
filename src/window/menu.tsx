@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Keys } from "@/ui/keys";
+import { usePhone } from "@/ui/use-phone";
 
 export type MenuAction = {
 	icon: LucideIcon;
@@ -33,8 +34,11 @@ export function Menu({
 	const input = useRef<HTMLInputElement>(null);
 	useEffect(() => input.current?.focus(), []);
 
-	const found = actions.filter((a) =>
-		a.name.toLowerCase().includes(text.trim().toLowerCase()),
+	const phone = usePhone();
+	const found = actions.filter(
+		(a) =>
+			!(phone && a.inDetails) &&
+			a.name.toLowerCase().includes(text.trim().toLowerCase()),
 	);
 	const row = Math.min(at, found.length - 1);
 	const run = (action: MenuAction) => {

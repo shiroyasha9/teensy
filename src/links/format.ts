@@ -1,5 +1,5 @@
 import type { Link } from "./functions";
-import { DAY, HOUR, parseUrl, slugOf } from "./rules";
+import { DAY, GUEST_DAYS, HOUR, parseUrl, slugOf } from "./rules";
 
 export const pretty = (url: string) =>
 	url
@@ -104,6 +104,13 @@ export const createdText = ({ createdAt }: Link, timeZone: string) =>
 	Date.now() - createdAt < HOUR / 6
 		? "Just now"
 		: dateText(createdAt, timeZone);
+
+/** The day a guest loses their links. Each new link keeps all of them for longer. */
+export const guestEnd = (links: Link[], timeZone: string) =>
+	dateText(
+		Math.max(...links.map((l) => l.createdAt)) + GUEST_DAYS * DAY,
+		timeZone,
+	);
 
 export const dateText = (time: number, timeZone: string) =>
 	new Date(time).toLocaleDateString("en-IN", {

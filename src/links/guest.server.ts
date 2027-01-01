@@ -5,13 +5,12 @@ import {
 	setCookie,
 } from "@tanstack/react-start/server";
 import { env } from "@/server/env";
+import { GUEST_DAYS } from "./rules";
 
 // Links made without an account have no owner. The browser that made them keeps
 // their ids, signed, so nobody can claim a link by guessing its number.
 const COOKIE = "guest-links";
 const KEPT = 100;
-// Short, because on a shared computer the next person sees the links, and gets them by signing in.
-const DAYS = 7;
 
 const sign = (ids: string) =>
 	createHmac("sha256", env.BETTER_AUTH_SECRET)
@@ -38,7 +37,7 @@ export const guestLinkIds = () => openIds(getCookie(COOKIE));
 export const rememberGuestLinks = (ids: number[]) =>
 	setCookie(COOKIE, sealIds([...guestLinkIds(), ...ids].slice(-KEPT)), {
 		httpOnly: true,
-		maxAge: DAYS * 86_400,
+		maxAge: GUEST_DAYS * 86_400,
 		path: "/",
 		sameSite: "lax",
 		secure: env.BETTER_AUTH_URL.startsWith("https:"),

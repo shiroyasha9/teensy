@@ -5,6 +5,7 @@ import {
 	expiredAgo,
 	expiryColor,
 	expiryDay,
+	guestEnd,
 	lastOpened,
 	plural,
 	pretty,
@@ -113,12 +114,10 @@ export function Detail({
 				<div
 					className={cn("flex flex-none gap-2.5", fresh && "animate-arrive")}
 				>
-					{links.user && (
-						<Button look="quiet" className="h-9 gap-2 px-3.5" onClick={onEdit}>
-							<Pencil size={14} strokeWidth={2.2} />
-							Edit
-						</Button>
-					)}
+					<Button look="quiet" className="h-9 gap-2 px-3.5" onClick={onEdit}>
+						<Pencil size={14} strokeWidth={2.2} />
+						Edit
+					</Button>
 					<CopyButton link={link} links={links} />
 					{phone && (
 						<Button
@@ -181,8 +180,8 @@ export function Detail({
 			{!links.user && (
 				<p className="text-dim">
 					{!link.expiresAt && "This link keeps working. "}To change it or see
-					how often it is opened, sign in on this browser within 7 days of
-					making it.
+					how often it is opened, sign in or make a free account in this browser
+					before {guestEnd(links.links, links.timeZone)}.
 				</p>
 			)}
 		</div>

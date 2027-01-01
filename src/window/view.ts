@@ -27,6 +27,8 @@ export type View = {
 	inPane: boolean;
 	/** The name that "New link" starts with. */
 	newName?: string;
+	/** On the sign-in: what they had pasted comes back afterwards. */
+	kept?: boolean;
 };
 
 export const REST: View = {

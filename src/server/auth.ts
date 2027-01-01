@@ -163,7 +163,9 @@ export const authFor = (
 						});
 					}
 					if (over || (await takeTry(db, `sign-up:${visitor}`, SIGN_UPS)) < 0) {
-						throw tooMany("That was a lot of new accounts. Try again later");
+						throw tooMany(
+							"Too many new accounts were made from your network. Try again in an hour",
+						);
 					}
 					// Nobody has checked the address in the request, and an account with someone
 					// else's would keep them out of Google sign-in. So it never counts.

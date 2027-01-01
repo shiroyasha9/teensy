@@ -42,6 +42,7 @@ const SIGN_IN = "Sign in to see and change your links.";
 export function SignIn({
 	joining,
 	why,
+	kept,
 	usernames,
 	busy,
 	session,
@@ -51,6 +52,8 @@ export function SignIn({
 	joining: boolean;
 	/** What they wanted, when that needs an account. */
 	why?: string;
+	/** What they had pasted comes back afterwards. */
+	kept?: boolean;
 	/** Off on the live site, where Google is the only way in. */
 	usernames: boolean;
 	busy: boolean;
@@ -84,6 +87,7 @@ export function SignIn({
 				<Title>{joining ? "Create an account" : "Sign in"}</Title>
 				<p className="mt-2 text-dim">
 					{why ?? (joining ? JOIN : SIGN_IN)}
+					{kept && " What you pasted is still here afterwards."}
 					{!usernames && " New here? Signing in creates your account."}
 				</p>
 			</header>

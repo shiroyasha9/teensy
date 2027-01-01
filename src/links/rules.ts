@@ -8,6 +8,9 @@ export const MAX_AT_ONCE = 50;
 /** Ten years. */
 export const MAX_HOURS = 87_600;
 
+/** How long a browser keeps the links that someone made in it without an account. Short, because on a shared computer the next person sees them, and gets them by signing in. */
+export const GUEST_DAYS = 7;
+
 /** What a picture may weigh after the browser has made it smaller. */
 export const MAX_PICTURE = 300_000;
 /** How many of them one person can have. */

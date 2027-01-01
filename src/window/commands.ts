@@ -125,7 +125,7 @@ export const createAll = (count: number): ActionItem => ({
 	icon: Plus,
 	hue: "violet",
 	name: `Create ${count} links`,
-	detail: "Each one gets its own name",
+	detail: "Each one gets a random name",
 	run: (pane) => pane.save(),
 });
 
