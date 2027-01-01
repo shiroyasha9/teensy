@@ -400,6 +400,7 @@ function useDraft({
 	const [expires, setExpires] = useState(link?.expiresAt ? "keep" : "");
 	const [fallback, setFallback] = useState(link?.fallback ?? "");
 	const [card, setCard] = useState<Card | null>(link?.card ?? null);
+	const [loading, setLoading] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [refused, setRefused] = useState<{ message: string; of: unknown[] }>();
 
@@ -413,6 +414,8 @@ function useDraft({
 		/** The second address, or null for none. */
 		next: (expires && next) || null,
 		card,
+		/** Saving now would leave out the picture. */
+		loading,
 		busy,
 		site,
 		nameProblem: nameProblem({ alias, domain }, links.links, link),
@@ -450,6 +453,7 @@ function useDraft({
 		chat: {
 			card,
 			site,
+			onLoading: setLoading,
 			// Text can be typed while a picture is still on its way.
 			onChange: (part: Partial<Card>) =>
 				setCard((old) => ({ ...(old ?? NO_CARD), ...part })),
@@ -534,12 +538,12 @@ export function Create({
 		url: target?.url,
 		domain: last && !atHome && readyDomains(links).includes(last) ? last : null,
 	});
-	const { domain, busy } = draft;
+	const { domain, busy, loading } = draft;
 	const problem =
 		draft.nameProblem || (address && !target ? NOT_FULL : "") || draft.problem;
 
 	const save = async (more?: { expiresInHours: number }) => {
-		if (problem || !target || busy) {
+		if (problem || !target || busy || loading) {
 			return;
 		}
 		const result = await draft.submit(() =>
@@ -656,7 +660,7 @@ export function Create({
 					}
 				/>
 				<Submit
-					disabled={!!problem || !target || busy}
+					disabled={!!problem || !target || busy || loading}
 					problem={problem || draft.refused}
 					hint={
 						links.user
@@ -733,7 +737,7 @@ export function Edit({
 
 	const url = address === link.url ? link.url : asLink(readInput(address))?.url;
 	const draft = useDraft({ links, link, alias, url, domain: link.domain });
-	const { domain, password, expires, next, busy } = draft;
+	const { domain, password, expires, next, busy, loading } = draft;
 	const problem = draft.nameProblem || (url ? "" : NOT_FULL) || draft.problem;
 
 	const save = async () => {
@@ -785,7 +789,7 @@ export function Edit({
 				<ChatCard {...draft.chat} />
 				<Tags url={url} onChange={setAddress} />
 				<Submit
-					disabled={!!problem || busy}
+					disabled={!!problem || busy || loading}
 					problem={problem || draft.refused}
 					onCancel={onDone}
 				>

@@ -1,5 +1,11 @@
 import { ImagePlus, X } from "lucide-react";
-import { type DragEvent, useEffect, useEffectEvent, useState } from "react";
+import {
+	type DragEvent,
+	useEffect,
+	useEffectEvent,
+	useRef,
+	useState,
+} from "react";
 import type { Card, CardChange } from "@/links/functions";
 import { MAX_CARD_TEXT, MAX_CARD_TITLE } from "@/links/rules";
 import { Button } from "@/ui/button";
@@ -43,19 +49,28 @@ export function cardChange(
 function Editor({
 	card,
 	onChange,
+	onLoading,
 	site,
 }: {
 	card: Card;
 	onChange: (part: Partial<Card>) => void;
+	onLoading: (loading: boolean) => void;
 	site: string;
 }) {
+	const latest = useRef<File>(null);
 	const [over, setOver] = useState(false);
 	const [problem, setProblem] = useState("");
 	const take = async (file?: File) => {
 		if (!file) {
 			return;
 		}
-		const picture = await shrinkPicture(file);
+		latest.current = file;
+		onLoading(true);
+		const picture = await shrinkPicture(file).catch(() => null);
+		if (latest.current !== file) {
+			return;
+		}
+		onLoading(false);
 		setProblem(picture ? "" : "That picture didn’t work. Try another one");
 		if (picture) {
 			onChange({ picture });
@@ -185,12 +200,15 @@ function Editor({
 export function ChatCard({
 	card,
 	onChange,
+	onLoading,
 	site,
 	startsOpen,
 	onSignIn,
 }: {
 	card: Card | null;
 	onChange: (part: Partial<Card>) => void;
+	/** A new picture is not in the card yet. */
+	onLoading: (loading: boolean) => void;
 	site: string;
 	startsOpen?: boolean;
 	/** Set for someone without an account. */
@@ -213,7 +231,12 @@ export function ChatCard({
 					<Button onClick={onSignIn}>Sign in</Button>
 				</div>
 			) : (
-				<Editor card={card ?? NO_CARD} onChange={onChange} site={site} />
+				<Editor
+					card={card ?? NO_CARD}
+					onChange={onChange}
+					onLoading={onLoading}
+					site={site}
+				/>
 			)}
 		</Fold>
 	);
