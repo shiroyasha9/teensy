@@ -237,7 +237,7 @@ function WaysIn({ user, session }: { user: User; session: Session }) {
 
 export function Account({
 	user,
-	links: { links, timeZone },
+	links: { links, timeZone, hasUsernames },
 	session,
 }: {
 	user: User;
@@ -265,7 +265,7 @@ export function Account({
 				</Fact>
 				<Fact name="Member since">{dateText(user.since, timeZone)}</Fact>
 			</dl>
-			<WaysIn user={user} session={session} />
+			{hasUsernames && <WaysIn user={user} session={session} />}
 			{asking ? (
 				<Confirm
 					name="Delete everything"

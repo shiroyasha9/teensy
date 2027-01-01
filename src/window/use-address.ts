@@ -101,6 +101,11 @@ export function useAddress(
 				jumped.current = false;
 			}, 100);
 		},
+		/** The same address once more, for a step that has none of its own. */
+		again: () => {
+			waiting.current?.go();
+			history.push(history.location.href, { window: "over" });
+		},
 		/** Goes back to what was there before, when that is still the window. */
 		back: () => {
 			const over = history.location.state.window === "over";

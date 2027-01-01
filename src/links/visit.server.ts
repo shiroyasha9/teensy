@@ -6,7 +6,7 @@ import type { Db } from "@/server/db";
 import { expiredTeensy, teensy, visit } from "@/server/db/schema";
 import { cardPage, drawsPreview, toCard } from "./card.server";
 import type { Card } from "./links.server";
-import { safeDestination, withQuery } from "./rules";
+import { safeDestination, slugOf, withQuery } from "./rules";
 
 type Resolved =
 	| { kind: "open"; id: number; url: string; card: Card | null }
@@ -73,15 +73,6 @@ export const recordVisit = (
 	teensyId: number,
 	userAgent: string | null,
 ) => db.insert(visit).values({ teensyId, bot: !userAgent || isbot(userAgent) });
-
-export const slugOf = (url: string) => {
-	const path = new URL(url).pathname.slice(1).replace(/\/+$/, "");
-	try {
-		return decodeURIComponent(path);
-	} catch {
-		return path;
-	}
-};
 
 export const redirectTo = (location: string) =>
 	new Response(null, {

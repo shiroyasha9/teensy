@@ -78,11 +78,12 @@ export function Appearance() {
 		);
 	return (
 		<>
-			<Title>{shared ? "Someone’s look" : "Appearance"}</Title>
+			<Title>{shared ? "Try on this look" : "Appearance"}</Title>
 			{shared && (
 				<div className="flex flex-wrap items-center gap-2.5 rounded-2xl bg-on p-4">
 					<p className="w-full">
-						Your own look stays as it is until you keep this one.
+						Someone shared their look with you. Yours stays as it is unless you
+						keep this one.
 					</p>
 					<Button
 						onClick={() => {

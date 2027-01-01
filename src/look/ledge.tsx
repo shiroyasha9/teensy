@@ -14,12 +14,14 @@ export type LedgeCanvas = HTMLCanvasElement & {
 		step: number;
 		/** The heights, and how far down the round corner lies under each of them. */
 		now: () => { heights: number[]; dips: number[] };
+		/** What falls from now on makes other drifts. */
+		reshape: () => void;
 		paint: () => void;
 	};
 };
 
 /** From the top of the canvas to the edge. The classes of the canvas put it there. */
-const ABOVE = 24;
+const ABOVE = 36;
 
 /**
  * Lets snow lie on `canvas`. The server also sends this function as text, to run before the app has loaded,
@@ -34,7 +36,7 @@ function settle(canvas: LedgeCanvas, above: number) {
 	const css = getComputedStyle(canvas);
 	const corner = Number.parseFloat(css.getPropertyValue("--corner"));
 	const depth = Number.parseFloat(css.getPropertyValue("--depth"));
-	const seed = Math.random() * 1000;
+	let seed = Math.random() * 1000;
 	const ease = (t: number) => t * t * (3 - 2 * t);
 	const luck = (n: number) =>
 		Math.abs(Math.sin(n * 12.9898 + seed) * 43_758.5453) % 1;
@@ -125,6 +127,17 @@ function settle(canvas: LedgeCanvas, above: number) {
 		canvas.height = height * scale;
 		pen.scale(scale, scale);
 		const old = { heights, most };
+		shape();
+		// A dusting to begin with. At another size each place stays as full as it was.
+		heights = most.map((m, i) => {
+			const at = Math.floor((i * old.most.length) / most.length);
+			const room = old.most[at];
+			return m * (room ? (old.heights[at] ?? 0) / room : 0.4);
+		});
+		paint();
+	};
+	const shape = () => {
+		const width = canvas.clientWidth;
 		const places = Array.from(
 			{ length: Math.floor(width / step) + 1 },
 			(_, i) => i * step,
@@ -146,14 +159,7 @@ function settle(canvas: LedgeCanvas, above: number) {
 			(x, i) => 0.9 + 0.14 * rough(x + 5000, 9) + 0.05 * luck(i + 7000),
 		);
 		// The lip hangs further in some places than in others.
-		hangs = places.map((x) => 0.06 + 0.34 * rough(x + 9000, 26) ** 2);
-		// A dusting to begin with. At another size each place stays as full as it was.
-		heights = most.map((m, i) => {
-			const at = Math.floor((i * old.most.length) / most.length);
-			const room = old.most[at];
-			return m * (room ? (old.heights[at] ?? 0) / room : 0.6);
-		});
-		paint();
+		hangs = places.map((x) => 0.05 + 0.24 * rough(x + 9000, 26) ** 2);
 	};
 	canvas.edge = () => canvas.getBoundingClientRect().top + above;
 	canvas.land = (x, size) => {
@@ -167,14 +173,24 @@ function settle(canvas: LedgeCanvas, above: number) {
 		for (let i = from; i <= to; i++) {
 			const height = heights[i] ?? 0;
 			const room = most[i] ?? 0;
-			const free = room ? 1 - height / room : 0;
+			// It grows evenly for about ten minutes, and slows down when it is nearly full.
+			const free = room ? Math.min(1, 3 * (1 - height / room)) : 0;
 			const near = 1 + Math.cos(((i - middle) / reach) * Math.PI);
-			heights[i] = height + size * depth * 0.02 * near * Math.max(0, free);
+			heights[i] = height + size * room * 0.01 * near * Math.max(0, free);
 		}
 		paint();
 		return true;
 	};
-	canvas.snow = { step, paint, now: () => ({ heights, dips }) };
+	canvas.snow = {
+		step,
+		paint,
+		now: () => ({ heights, dips }),
+		reshape: () => {
+			seed = Math.random() * 1000;
+			shape();
+			paint();
+		},
+	};
 	new ResizeObserver(fit).observe(canvas);
 	fit();
 }
@@ -201,7 +217,7 @@ function Lying() {
 				aria-hidden="true"
 				// The script has given it a size by the time React looks.
 				suppressHydrationWarning
-				className="pointer-events-none absolute inset-x-0 -top-6 z-20 h-12 w-full [--corner:26px] [--depth:18px] max-phone:inset-x-3 max-phone:top-[calc(40px+env(safe-area-inset-top))] max-phone:w-[calc(100%-24px)] max-phone:[--corner:27px] max-phone:[--depth:10px]"
+				className="pointer-events-none absolute inset-x-0 -top-9 z-20 h-15 w-full [--corner:26px] [--depth:28px] max-phone:inset-x-3 max-phone:top-[calc(28px+env(safe-area-inset-top))] max-phone:w-[calc(100%-24px)] max-phone:[--corner:27px] max-phone:[--depth:12px]"
 			/>
 			<ScriptOnce>
 				{`(${String(settle)})(document.currentScript.previousElementSibling, ${ABOVE})`}
@@ -210,12 +226,9 @@ function Lying() {
 	);
 }
 
-/** Room under the edge for what falls. */
-const DROP = 340;
 const GRAVITY = 1150;
-const LIFE = 0.85;
 
-/** The hand shakes the window: the snow slides off in clumps, from the hand on the left to the other end. */
+/** The hand shakes the window: the snow slides off in clumps, from the hand on the left to the other end, and falls out of the page. */
 export function shakeSnow() {
 	const canvas = document.querySelector<LedgeCanvas>("[data-ledge]");
 	const snow = canvas?.snow;
@@ -225,6 +238,7 @@ export function shakeSnow() {
 	const { step } = snow;
 	const { heights, dips } = snow.now();
 	const box = canvas.getBoundingClientRect();
+	const drop = innerHeight - box.top;
 	const air = document.createElement("canvas");
 	const pen = air.getContext("2d");
 	if (!pen) {
@@ -232,10 +246,10 @@ export function shakeSnow() {
 	}
 	const scale = Math.min(2, devicePixelRatio);
 	air.width = box.width * scale;
-	air.height = DROP * scale;
+	air.height = drop * scale;
 	air.ariaHidden = "true";
 	air.className = "pointer-events-none fixed z-40";
-	air.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${DROP}px`;
+	air.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${drop}px`;
 	pen.scale(scale, scale);
 	pen.fillStyle = getComputedStyle(canvas).getPropertyValue("--snow");
 
@@ -293,26 +307,26 @@ export function shakeSnow() {
 					heights[i] = height * (0.1 + 0.9 * left);
 				}
 			}
-			snow.paint();
+			if (sliding) {
+				snow.paint();
+			} else {
+				snow.reshape();
+			}
 		}
-		pen.clearRect(0, 0, box.width, DROP);
+		pen.clearRect(0, 0, box.width, drop);
 		let falling = false;
 		for (const g of grains) {
-			const t = seconds - g.at;
-			falling ||= t < LIFE;
-			if (t < 0 || t > LIFE) {
+			const t = Math.max(0, seconds - g.at);
+			const y = g.y + (GRAVITY * g.weight * t * t) / 2;
+			if (y > drop) {
 				continue;
 			}
-			pen.globalAlpha = Math.min(1, (1 - t / LIFE) * 1.8);
-			pen.beginPath();
-			pen.arc(
-				g.x + g.drift * t,
-				g.y + (GRAVITY * g.weight * t * t) / 2,
-				g.size,
-				0,
-				Math.PI * 2,
-			);
-			pen.fill();
+			falling = true;
+			if (t > 0) {
+				pen.beginPath();
+				pen.arc(g.x + g.drift * t, y, g.size, 0, Math.PI * 2);
+				pen.fill();
+			}
 		}
 		if (falling) {
 			requestAnimationFrame(draw);

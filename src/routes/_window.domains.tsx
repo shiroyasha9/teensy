@@ -9,6 +9,6 @@ export const Route = createFileRoute("/_window/domains")({
 	head: () =>
 		pageHead({
 			title: "Your own domains - Teensy",
-			description: "Make short links on an address that is yours.",
+			description: "Make links on an address that is yours.",
 		}),
 });

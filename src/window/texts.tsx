@@ -23,7 +23,7 @@ const SHORTCUTS = [
 	["Open the selected link", "↵"],
 	["Open a tile", "⌥ 1–8"],
 	["All actions", "⌘ K"],
-	["Copy short link", "⌘ C"],
+	["Copy link", "⌘ C"],
 	["Edit", "⌘ E"],
 	["Delete", "⌘ ⌫"],
 	["Undo", "⌘ Z"],

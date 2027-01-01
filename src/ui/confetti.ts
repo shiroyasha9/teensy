@@ -7,6 +7,9 @@ export function confetti(from: Element) {
 		return;
 	}
 	const box = from.getBoundingClientRect();
+	const top = box.top + box.height / 2;
+	/** As high as it can fly and still be seen. */
+	const room = Math.min(280, top);
 	const layer = document.createElement("div");
 	layer.ariaHidden = "true";
 	layer.className = "pointer-events-none fixed inset-0 z-50 overflow-hidden";
@@ -14,11 +17,11 @@ export function confetti(from: Element) {
 		const piece = document.createElement("i");
 		piece.className = `absolute size-2.5 ${i % 3 ? "rounded-[2px]" : "rounded-full"}`;
 		piece.style.left = `${box.left + box.width / 2}px`;
-		piece.style.top = `${box.top + Math.min(box.height / 2, 120)}px`;
+		piece.style.top = `${top}px`;
 		piece.style.background = `var(--party-${(i % COLORS) + 1})`;
 		layer.append(piece);
 		const x = (Math.random() - 0.5) * 760;
-		const up = 60 + Math.random() * 220;
+		const up = room * (0.2 + Math.random() * 0.8);
 		const spin = (Math.random() - 0.5) * 1400;
 		return piece.animate(
 			[

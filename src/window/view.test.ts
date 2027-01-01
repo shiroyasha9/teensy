@@ -23,6 +23,7 @@ describe("the address of a view", () => {
 			at("/appearance"),
 			at("/domains"),
 			at("/new", { name: "goa-trip" }),
+			at("/new", { card: true }),
 			at("/shortcuts"),
 			at("/", { q: "goa" }),
 			at("/", { show: "password" }),
@@ -51,13 +52,21 @@ describe("the address of a view", () => {
 	test("asks a guest to sign in, and stays where it is", () => {
 		for (const place of [
 			at("/account"),
-			at("/domains"),
 			at("/", { show: "password" }),
 			at("/", { link: "goa" }),
 		]) {
 			const view = readView(place, guest);
 			expect(view.key).toBe(PRIVATE);
 			expect(addressOf(view, guest, false)).toBeNull();
+		}
+	});
+
+	test("shows a guest what an account adds, at the address it will have", () => {
+		for (const place of [at("/domains"), at("/new", { card: true })]) {
+			const view = readView(place, guest);
+			expect(view).toEqual(readView(place, mine));
+			const address = addressOf(view, guest, false);
+			expect(address && isAt(address, place)).toBe(true);
 		}
 	});
 

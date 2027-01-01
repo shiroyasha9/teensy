@@ -29,12 +29,20 @@ import { notesAt, releases } from "@/blog/releases";
 import {
 	byUse,
 	chatName,
+	leadsTo,
+	linkAt,
 	plural,
 	pretty,
 	searchLinks,
 	site,
 } from "@/links/format";
-import { aliasProblem, asLink, readInput } from "@/links/rules";
+import {
+	aliasProblem,
+	asLink,
+	readInput,
+	type Typed,
+	urlProblem,
+} from "@/links/rules";
 import { useSession } from "@/links/session";
 import { type Link, useLinks } from "@/links/use-links";
 import { Glass } from "@/look/glass";
@@ -62,6 +70,7 @@ import {
 	LOOK,
 	matches,
 	NEW,
+	PREVIEW,
 	SIGN_IN,
 	SIGN_UP,
 	WAYS,
@@ -72,6 +81,7 @@ import { useGlide } from "./glide";
 import { Create, type CreateHandle, CreateMany, Edit } from "./link-form";
 import { Menu, type MenuAction } from "./menu";
 import { Greeting, PasteButton, readClipboard } from "./phone";
+import { DomainPitch, PreviewPitch } from "./pitch";
 import {
 	type ActionItem,
 	type Item,
@@ -199,8 +209,13 @@ export function Window({
 	const isPrivate = [PRIVATE, PRIVATE_SIGN_UP].includes(selectedKey);
 	const asksToSignIn =
 		isPrivate || selectedKey === SIGN_IN || selectedKey === SIGN_UP;
-	const typed = readInput(text);
-	const making = asLink(typed);
+	const entered = readInput(text);
+	const given = asLink(entered);
+	/** Someone pasted a link that they made here. */
+	const own = given && linkAt(given.url, links.links, links.host);
+	const why = given && !own && urlProblem(given.url, links.host);
+	const typed: Typed = why ? { kind: "refused", why } : entered;
+	const making = own ? null : asLink(typed);
 	const saveDraft = (filledIn?: string) =>
 		draftText.save({
 			// Not the words that found this command.
@@ -313,21 +328,6 @@ export function Window({
 		await session.withGoogle().catch(() => null);
 		setSigningIn(false);
 	};
-	/** `filledIn` is a link from the form on the right. */
-	const askToSignIn = (joining: boolean, filledIn?: string) => {
-		if (!asksToSignIn) {
-			saveDraft(filledIn);
-		}
-		if (isPrivate) {
-			// Stays at its address, so that signing in shows what they came for.
-			patch({ key: joining ? PRIVATE_SIGN_UP : PRIVATE, inPane: true });
-		} else {
-			show(joining ? SIGN_UP : SIGN_IN);
-		}
-		if (!phone) {
-			focusPane();
-		}
-	};
 	const words = text.trim();
 	const onlyCommands = words.startsWith("/");
 	const all = links.links;
@@ -365,8 +365,11 @@ export function Window({
 		if (reading) {
 			return [];
 		}
+		if (own) {
+			return [["Your link", [asItem(own)]]];
+		}
 		if (making) {
-			const same = (l: Link) => l.url === making.url;
+			const same = leadsTo(making.url);
 			const near = all
 				.filter((l) => same(l) || site(l.url) === site(making.url))
 				.sort((a, b) => Number(same(b)) - Number(same(a)))
@@ -377,7 +380,7 @@ export function Window({
 					near[0] && same(near[0])
 						? "You already have a link to this page"
 						: `Your links to ${site(making.url)}`,
-					near.map(asItem),
+					withChosen(near).map(asItem),
 				],
 			];
 		}
@@ -450,9 +453,29 @@ export function Window({
 	const link = item?.kind === "link" ? item.link : null;
 	const editing = view.editing && !!link && link === chosen;
 
+	/** `filledIn` is a link from the form on the right. */
+	const askToSignIn = (joining: boolean, filledIn?: string) => {
+		if (!asksToSignIn) {
+			saveDraft(filledIn);
+		}
+		const pitched = item?.key === DOMAINS || item?.key === PREVIEW;
+		if (isPrivate || pitched) {
+			// Stays at its address, so that signing in shows what they came for.
+			if (pitched) {
+				place.again();
+			}
+			patch({ key: joining ? PRIVATE_SIGN_UP : PRIVATE, inPane: true });
+		} else {
+			show(joining ? SIGN_UP : SIGN_IN);
+		}
+		if (!phone) {
+			focusPane();
+		}
+	};
+
 	const large = !!reading && !!notes.full && !phone;
 	// A phone shows the details as a sheet over the list. With an empty list, all there is to say is on the right.
-	const paneFirst = reading ? !!notes.version : inPane;
+	const paneFirst = reading ? !!(notes.version || notes.full) : inPane;
 	const covered = phone && paneFirst;
 	const side = item || welcome ? "list" : "note";
 	const shown = paneFirst ? "sheet" : side;
@@ -506,13 +529,24 @@ export function Window({
 			patch({ inPane: true });
 		}
 	};
+	/** The pasted address of a link stops being one when that link changes. */
+	const leaveOwn = own && { text: "" };
 	// With its key: the first row can be open without being selected.
-	const edit = () => openPane({ key: item?.key ?? "", editing: true });
+	const edit = () =>
+		openPane({ key: item?.key ?? "", editing: true, ...leaveOwn });
 	const remove = (target: Link) =>
 		leaveSheet(() => {
 			beforeGap();
-			links.remove(target);
-			patch({ key: (items[at + 1] ?? items[at - 1])?.key ?? "" });
+			const next = (items[at + 1] ?? items[at - 1])?.key ?? "";
+			links.remove(target, () =>
+				// Unless they have gone on to something else.
+				setView((now) =>
+					now.key === next && !now.editing
+						? { ...now, key: asItem(target).key }
+						: now,
+				),
+			);
+			patch({ key: next, ...leaveOwn });
 			closeSheet();
 		});
 	// On a phone the sheet has to be there first.
@@ -526,10 +560,12 @@ export function Window({
 		shakeSnow();
 		setTimeout(() => setPinch(false), 400);
 		setTimeout(() => {
-			if (pane.current) {
-				confetti(pane.current);
+			// Out of the name of the new link, as the snow falls past it.
+			const name = pane.current?.querySelector("h2");
+			if (name) {
+				confetti(name);
 			}
-		}, wait + 300);
+		}, wait + 480);
 		setTimeout(() => setMade((now) => (now === fresh ? [] : now)), wait + 1000);
 	};
 	const created = (fresh: Link) => {
@@ -550,7 +586,7 @@ export function Window({
 				},
 				{
 					icon: Copy,
-					name: "Copy short link",
+					name: "Copy link",
 					keys: "⌘ C",
 					key: "c",
 					inDetails: true,
@@ -765,7 +801,10 @@ export function Window({
 			type(before.text);
 		} else if (
 			newName ||
-			(!isPhone() && (asksToSignIn || selectedKey === NEW))
+			(!isPhone() &&
+				(asksToSignIn ||
+					selectedKey === NEW ||
+					(user && selectedKey === PREVIEW)))
 		) {
 			focusPane();
 		} else if (!isPhone()) {
@@ -791,8 +830,13 @@ export function Window({
 		guest: !user,
 		busy: signingIn,
 		onGoogle: () => void google(),
-		onSignUp: () => askToSignIn(true),
+		onSignUp: links.hasUsernames ? () => askToSignIn(true) : undefined,
 		domains: links.canAddDomains,
+	};
+	const pitch = { ...greet, host: links.host };
+	const showLink = (one: Link) => {
+		click(asItem(one));
+		focusOnDesktop();
 	};
 	const details = () => {
 		if (reading) {
@@ -808,7 +852,12 @@ export function Window({
 				<SignIn
 					key={selectedKey}
 					joining={joining}
-					why={isPrivate ? "You need to sign in to see this page." : undefined}
+					why={
+						isPrivate
+							? "You need an account for this. After you sign in, you come back here."
+							: undefined
+					}
+					usernames={links.hasUsernames}
 					busy={signingIn}
 					session={session}
 					onGoogle={google}
@@ -872,6 +921,7 @@ export function Window({
 					atHome={text === begun.text}
 					links={links}
 					onSignIn={(filledIn) => askToSignIn(false, filledIn)}
+					onShow={showLink}
 					onDone={created}
 				/>
 			);
@@ -901,11 +951,16 @@ export function Window({
 			return null;
 		}
 		switch (item.key) {
+			case PREVIEW:
 			case NEW:
+				if (item.key === PREVIEW && !user) {
+					return <PreviewPitch {...pitch} />;
+				}
 				return (
 					<Create
-						key={`new:${newName}`}
+						key={`${item.key}:${newName}`}
 						name={newName}
+						showCard={item.key === PREVIEW}
 						atHome={!!newName && newName === begun.name}
 						links={links}
 						onSignIn={(filledIn) => askToSignIn(false, filledIn)}
@@ -924,16 +979,16 @@ export function Window({
 			case "command:theme":
 				return <Appearance />;
 			case DOMAINS:
-				return <Domains links={links} />;
+				return user ? <Domains links={links} /> : <DomainPitch {...pitch} />;
 			case KEYS:
 				return <Shortcuts />;
 			case ABOUT:
-				return <About />;
+				return <About usernames={links.hasUsernames} />;
 			case "command:sign-out":
 				return (
 					<Text
 						title="Sign out"
-						text={`You are signed in as ${user?.handle}. Your short links keep working while you are signed out.`}
+						text={`You are signed in as ${user?.handle}. Your links keep working while you are signed out.`}
 					>
 						<Button onClick={session.signOut}>Sign out</Button>
 					</Text>
@@ -1231,7 +1286,7 @@ const spoken = (item: Item) => {
 
 function placeholder(filtered: boolean, signedIn: boolean) {
 	if (filtered) {
-		return "Search these links";
+		return "Search";
 	}
 	return signedIn
 		? "Search your links, or paste a new one"

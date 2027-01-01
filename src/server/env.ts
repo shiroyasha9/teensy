@@ -5,6 +5,8 @@ export const isProduction = process.env.NODE_ENV === "production";
 export const isPreview = process.env.VERCEL_ENV === "preview";
 /** The database holds only sample links, and anyone may sign in as the sample person. */
 export const hasSamples = isPreview || !isProduction;
+/** Usernames and passwords make extra accounts for testing. On the live site people only use Google. */
+export const hasUsernames = hasSamples;
 
 const LOCAL_DATABASE = "postgresql://postgres:postgres@127.0.0.1:5433/postgres";
 

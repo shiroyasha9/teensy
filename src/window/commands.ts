@@ -1,7 +1,9 @@
 import {
 	ChartNoAxesColumn,
 	Clock,
+	ClockAlert,
 	Globe,
+	ImagePlus,
 	Info,
 	Keyboard,
 	Lock,
@@ -15,7 +17,7 @@ import {
 	Sun,
 	User as UserIcon,
 } from "lucide-react";
-import { plural, sum } from "@/links/format";
+import { hasExpired, plural, sum } from "@/links/format";
 import type { Link, User } from "@/links/use-links";
 import type { Look } from "@/look/look";
 import type { ActionItem } from "./rows";
@@ -26,6 +28,7 @@ export const DOMAINS = "command:domains";
 export const KEYS = "command:keys";
 export const LOOK = "command:look";
 export const NEW = "command:new";
+export const PREVIEW = "command:preview";
 export const SIGN_IN = "command:sign-in";
 export const SIGN_UP = "command:sign-up";
 
@@ -47,15 +50,23 @@ export const FILTERS: Filter[] = [
 		icon: Lock,
 		name: "Links with a password",
 		test: (l) => l.locked,
-		none: "None of your links has a password",
+		none: "None of your links have a password",
 	},
 	{
 		key: "command:ending",
 		show: "expiring",
 		icon: Clock,
 		name: "Links that expire",
-		test: (l) => l.expiresAt !== null,
-		none: "All your links stay forever",
+		test: (l) => l.expiresAt !== null && !hasExpired(l),
+		none: "None of your links will expire",
+	},
+	{
+		key: "command:expired",
+		show: "expired",
+		icon: ClockAlert,
+		name: "Expired links",
+		test: hasExpired,
+		none: "None of your links have expired",
 	},
 	{
 		key: "command:quiet",
@@ -167,6 +178,24 @@ export function commandsFor({
 			find: "create make shorten add",
 			run: (pane) => pane.enter(),
 		},
+		{
+			key: PREVIEW,
+			icon: ImagePlus,
+			hue: "amber",
+			name: "Your own preview in chats",
+			detail: "For WhatsApp, Slack and others",
+			find: "card picture image title text share social whatsapp slack og",
+			run: (pane) => pane.enter(),
+		},
+		canAddDomains && {
+			key: DOMAINS,
+			icon: Globe,
+			hue: "violet",
+			name: "Your own domains",
+			detail: "Links on an address that is yours",
+			find: "custom domain dns brand settings",
+			run: (pane) => pane.enter(),
+		},
 		user && {
 			key: ACCOUNT,
 			icon: UserIcon,
@@ -176,16 +205,6 @@ export function commandsFor({
 			find: "profile email delete me settings password username google connect",
 			run: to.show,
 		},
-		!!user &&
-			canAddDomains && {
-				key: DOMAINS,
-				icon: Globe,
-				hue: "violet",
-				name: "Your own domains",
-				detail: "Links on an address that is yours",
-				find: "custom domain dns brand settings",
-				run: (pane) => pane.enter(),
-			},
 		{
 			key: LOOK,
 			icon: Palette,

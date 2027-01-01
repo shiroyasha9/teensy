@@ -6,7 +6,7 @@ import { listDomains, releaseAll } from "@/domains/domains.server";
 import { knownSite } from "@/domains/site.server";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
-import { env, hasSamples, host } from "@/server/env";
+import { env, hasSamples, hasUsernames, host } from "@/server/env";
 import { giveBack, takeTry } from "@/server/rate-limit";
 import { NO_ADDRESS } from "@/server/username";
 import { visitorKey } from "@/server/visitor";
@@ -126,6 +126,7 @@ export const getHome = createServerFn().handler(async () => {
 		/** How many links the person made before they signed in, just now added to theirs. */
 		moved,
 		sampleSignIn: hasSamples && !env.GOOGLE_ID,
+		hasUsernames,
 	};
 });
 
@@ -250,6 +251,9 @@ export const changePassword = createServerFn({ method: "POST" })
 		}),
 	)
 	.handler(async ({ data }) => {
+		if (!hasUsernames) {
+			throw new Error("Only Google sign-in is on here");
+		}
 		const session = await currentSession();
 		return session ? savePassword(db, auth, session, data) : SIGNED_OUT;
 	});

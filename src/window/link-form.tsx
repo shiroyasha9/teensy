@@ -8,7 +8,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { chatName, expiryText, pretty } from "@/links/format";
+import { chatName, expiryText, leadsTo, plural, pretty } from "@/links/format";
 import {
 	aliasProblem,
 	asLink,
@@ -24,7 +24,9 @@ import {
 } from "@/links/rules";
 import type { Card, Link, LinkChange, Links } from "@/links/use-links";
 import { Button, IconButton } from "@/ui/button";
+import { cn } from "@/ui/cn";
 import { Favicon } from "@/ui/favicon";
+import { Hand } from "@/ui/hand";
 import { cardChange, ChatCard, NO_CARD } from "./chat-card";
 import { Fold } from "./fold";
 import { BOX, Field, TextBox } from "./text-box";
@@ -303,7 +305,7 @@ export const Submit = ({
 	hint?: string;
 	onCancel?: () => void;
 }) => (
-	<div className="col-span-full mt-1 flex items-center gap-3.5 max-phone:flex-wrap">
+	<div className="col-span-full mt-1 flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
 		<Button type="submit" disabled={disabled}>
 			{children}
 		</Button>
@@ -312,7 +314,10 @@ export const Submit = ({
 				Cancel
 			</Button>
 		)}
-		<p role="status" className={problem ? "text-bad" : "text-dim"}>
+		<p
+			role="status"
+			className={cn("w-full empty:-mt-2.5", problem ? "text-bad" : "text-dim")}
+		>
 			{problem || hint}
 		</p>
 	</div>
@@ -418,6 +423,31 @@ function useDraft({
 	};
 }
 
+/** Both addresses, in bars as long as they are. The short one gets pinched out of the long one. */
+const Shorter = ({ url, short }: { url: string; short: string }) => (
+	<div className="tinted grid grid-cols-1 gap-2">
+		<p className="flex h-9 items-center gap-2 rounded-full bg-tint/30 px-3">
+			<Favicon url={url} className="size-4" />
+			<span className="min-w-0 flex-1 truncate">{pretty(url)}</span>
+			<span className="flex-none text-dim">
+				{plural(url.length, "character")}
+			</span>
+		</p>
+		<div className="flex items-center">
+			<p
+				style={{ width: `${(short.length / url.length) * 100}%` }}
+				className="flex h-9 max-w-[70%] min-w-fit animate-shorten items-center overflow-hidden rounded-full bg-sun pr-6 pl-3 font-semibold whitespace-nowrap text-black"
+			>
+				{short}
+			</p>
+			<Hand pinch className="-ml-5 size-10 [animation-delay:620ms]" />
+			<span className="ml-2 flex-none text-dim">
+				{plural(short.length, "character")}
+			</span>
+		</div>
+	</div>
+);
+
 export type CreateHandle = {
 	save: (more?: { expiresInHours: number }) => void;
 	focus: (field: "alias" | "password") => void;
@@ -428,8 +458,10 @@ export function Create({
 	typed,
 	name,
 	atHome,
+	showCard,
 	links,
 	onSignIn,
+	onShow,
 	onDone,
 	ref,
 }: {
@@ -437,9 +469,13 @@ export function Create({
 	name?: string;
 	/** Starts on Teensy's own address: the link was begun there, before signing in or on a page without a link. */
 	atHome?: boolean;
+	/** They came to make a preview for chats. */
+	showCard?: boolean;
 	links: Links;
 	/** Gets what to type in the search field to have this link back. */
 	onSignIn: (draft: string) => void;
+	/** Selects a link that they have already. */
+	onShow?: (link: Link) => void;
 	onDone: (link: Link) => void;
 	ref?: Ref<CreateHandle>;
 }) {
@@ -496,35 +532,30 @@ export function Create({
 
 	const short = draft.site.length;
 	const shorter = target && short <= target.url.length * 0.7 && (
-		<div className="tinted grid gap-1.5 text-dim">
-			<div className="h-3 rounded-full bg-tint/30" />
-			<div
-				style={{
-					width: `${Math.max(4, (short / target.url.length) * 100)}%`,
-				}}
-				className="h-3 rounded-full bg-sun"
-			/>
-			{target.url.length} characters down to {short}
-		</div>
+		<Shorter url={target.url} short={draft.site} />
 	);
+	const twin = typed && target && links.links.find(leadsTo(target.url));
 	return (
 		<>
 			<header>
 				<Title host={domain ?? links.host}>{alias || "…"}</Title>
-				<p className="mt-2 flex items-center gap-2 text-dim">
-					{target ? (
-						<>
-							<Favicon url={target.url} className="size-4" />
-							<span className="truncate">
-								{target.kind === "phone"
-									? chatName(target.number)
-									: pretty(target.url)}
-							</span>
-						</>
-					) : (
-						"Paste a link or a phone number below"
-					)}
-				</p>
+				{/* The bars say it too. */}
+				{!(typed && shorter) && (
+					<p className="mt-2 flex items-center gap-2 text-dim">
+						{target ? (
+							<>
+								<Favicon url={target.url} className="size-4" />
+								<span className="truncate">
+									{target.kind === "phone"
+										? chatName(target.number)
+										: pretty(target.url)}
+								</span>
+							</>
+						) : (
+							"Paste a link or a phone number below"
+						)}
+					</p>
+				)}
 				{given?.kind === "phone" && given.guessed && (
 					<p className="mt-1 text-dim">
 						Not an Indian number? Start with + and the country code.
@@ -532,6 +563,17 @@ export function Create({
 				)}
 			</header>
 			{typed && shorter}
+			{twin && (
+				<div className="flex items-center gap-4 rounded-2xl bg-on py-3 pr-3 pl-4">
+					<p className="min-w-0 flex-1">
+						You already have a link to this page:{" "}
+						<b className="font-semibold wrap-anywhere">{links.short(twin)}</b>
+					</p>
+					<Button look="quiet" onClick={() => onShow?.(twin)}>
+						Show it
+					</Button>
+				</div>
+			)}
 			<Form ref={form} onSave={() => save()}>
 				{!typed && (
 					<Field label="Goes to" wide>
@@ -555,6 +597,7 @@ export function Create({
 				<Options {...draft.options} />
 				<ChatCard
 					{...draft.chat}
+					startsOpen={showCard}
 					onSignIn={
 						links.user
 							? undefined

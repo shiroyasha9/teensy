@@ -2,12 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { setResponseStatus } from "@tanstack/react-start/server";
 import { knownSite } from "@/domains/site.server";
 import { cardTags } from "@/links/card.server";
-import {
-	openLink,
-	redirectTo,
-	resolveAlias,
-	slugOf,
-} from "@/links/visit.server";
+import { slugOf } from "@/links/rules";
+import { openLink, redirectTo, resolveAlias } from "@/links/visit.server";
 import { db } from "@/server/db";
 import { env, host } from "@/server/env";
 import { Visitor } from "@/window/visitor";

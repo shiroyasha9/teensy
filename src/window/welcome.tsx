@@ -26,10 +26,29 @@ type Props = {
 	guest: boolean;
 	busy: boolean;
 	onGoogle: () => void;
-	onSignUp: () => void;
+	/** Set where people can also use a username. */
+	onSignUp?: () => void;
 	/** People can add a domain of their own. */
 	domains: boolean;
 };
+
+export const SignInButtons = ({
+	busy,
+	onGoogle,
+	onSignUp,
+}: Pick<Props, "busy" | "onGoogle" | "onSignUp">) => (
+	<div className="flex flex-wrap gap-2.5">
+		<Button onClick={onGoogle}>
+			<GoogleMark />
+			{busy ? "Waiting for Google…" : "Sign in with Google"}
+		</Button>
+		{onSignUp && (
+			<Button look="quiet" onClick={onSignUp}>
+				Use a username
+			</Button>
+		)}
+	</div>
+);
 
 /** Shows what Teensy does: a long link, and the short one the hand makes of it. */
 const Example = ({ guest, busy }: Pick<Props, "guest" | "busy">) => (
@@ -84,15 +103,7 @@ const Perks = ({ busy, onGoogle, onSignUp, domains }: Omit<Props, "guest">) => (
 				</li>
 			))}
 		</ul>
-		<div className="flex flex-wrap gap-2.5">
-			<Button onClick={onGoogle}>
-				<GoogleMark />
-				{busy ? "Waiting for Google…" : "Sign in with Google"}
-			</Button>
-			<Button look="quiet" onClick={onSignUp}>
-				Use a username
-			</Button>
-		</div>
+		<SignInButtons busy={busy} onGoogle={onGoogle} onSignUp={onSignUp} />
 	</div>
 );
 

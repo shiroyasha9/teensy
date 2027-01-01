@@ -285,8 +285,7 @@ export function Domains({ links }: { links: Links }) {
 			<header>
 				<Title>Your own domains</Title>
 				<p className="mt-2 text-dim">
-					Make short links on an address that is yours, such as
-					go.example.com/sale.
+					Make links on an address that is yours, such as go.example.com/sale.
 				</p>
 			</header>
 			{links.domains.length > 0 && (

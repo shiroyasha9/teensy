@@ -39,6 +39,7 @@
 	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 	--animate-pinch: pinch 340ms var(--ease-in-out);
 	--animate-glide: glide 260ms var(--ease-out);
+	--animate-shorten: shorten 620ms var(--ease-in-out) both;
 	--animate-tick: tick 260ms var(--ease-out);
 	--animate-refuse: refuse 380ms ease;
 
@@ -50,6 +51,12 @@
 	@keyframes glide {
 		from {
 			translate: var(--glide);
+		}
+	}
+	@keyframes shorten {
+		from {
+			width: 100%;
+			max-width: 100%;
 		}
 	}
 	@keyframes tick {

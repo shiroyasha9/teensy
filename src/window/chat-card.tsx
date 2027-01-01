@@ -186,15 +186,17 @@ export function ChatCard({
 	card,
 	onChange,
 	site,
+	startsOpen,
 	onSignIn,
 }: {
 	card: Card | null;
 	onChange: (part: Partial<Card>) => void;
 	site: string;
+	startsOpen?: boolean;
 	/** Set for someone without an account. */
 	onSignIn?: () => void;
 }) {
-	const [open, setOpen] = useState(!!card);
+	const [open, setOpen] = useState(startsOpen || !!card);
 	return (
 		<Fold name={NAME} open={open} onToggle={() => setOpen(!open)}>
 			{onSignIn ? (

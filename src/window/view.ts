@@ -10,6 +10,7 @@ import {
 	KEYS,
 	LOOK,
 	NEW,
+	PREVIEW,
 	SIGN_IN,
 	SIGN_UP,
 } from "./commands";
@@ -63,9 +64,11 @@ export type HomeSearch = {
 	link?: string;
 	edit?: true;
 };
+/** The search of "/new". With `card` the preview in chats is open. */
+export type NewSearch = { name?: string; card?: true };
 export type Address = {
 	to: Page | "/";
-	search: HomeSearch & { name?: string };
+	search: HomeSearch & NewSearch;
 };
 
 // The router reads ?q=123 and ?q=true as a number and a boolean.
@@ -75,6 +78,10 @@ export const asText = (value: unknown) =>
 		: undefined;
 
 type Raw = Record<string, unknown>;
+export const newSearch = (search: Raw): NewSearch => ({
+	name: asText(search.name),
+	card: search.card === true || undefined,
+});
 export const homeSearch = (search: Raw): HomeSearch => ({
 	q: asText(search.q),
 	show: asText(search.show),
@@ -94,8 +101,9 @@ export function readView(
 	const page = pageAt(pathname);
 	const secret: View = { ...REST, key: PRIVATE, inPane: true };
 	if (page) {
-		const key = SHOWN_AT[page];
-		if (!user && (key === ACCOUNT || key === DOMAINS)) {
+		const { name: newName, card } = page === "/new" ? newSearch(search) : {};
+		const key = card ? PREVIEW : SHOWN_AT[page];
+		if (!user && key === ACCOUNT) {
 			return secret;
 		}
 		const isOver =
@@ -104,7 +112,6 @@ export function readView(
 		if (isOver) {
 			return REST;
 		}
-		const newName = key === NEW ? asText(search.name) : undefined;
 		return { ...REST, key, inPane: true, newName };
 	}
 	const { q = "", show, link: name, edit } = homeSearch(search);
@@ -136,9 +143,11 @@ export function addressOf(
 	}
 	// On a phone nothing shows what is selected, except the sheet.
 	const seen = inPane || !phone;
-	const page = seen && Object.entries(SHOWN_AT).find(([, k]) => k === key);
+	const card = key === PREVIEW || undefined;
+	const page =
+		seen && Object.entries(SHOWN_AT).find(([, k]) => k === (card ? NEW : key));
 	if (page) {
-		return { to: page[0] as Page, search: newName ? { name: newName } : {} };
+		return { to: page[0] as Page, search: newSearch({ name: newName, card }) };
 	}
 	// A guest's links are only in this tab, so an address could not bring them back.
 	const link =
@@ -162,9 +171,11 @@ export function isAt(
 	const page = pageAt(at.pathname);
 	if (to !== "/") {
 		return (
-			page === to && (to !== "/new" || search.name === asText(at.search.name))
+			page === to && (to !== "/new" || isSame(search, newSearch(at.search)))
 		);
 	}
-	const now = homeSearch(at.search);
-	return at.pathname === "/" && JSON.stringify(now) === JSON.stringify(search);
+	return at.pathname === "/" && isSame(search, homeSearch(at.search));
 }
+
+const isSame = (a: object, b: object) =>
+	JSON.stringify(a) === JSON.stringify(b);

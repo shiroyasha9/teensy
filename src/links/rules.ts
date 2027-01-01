@@ -103,6 +103,16 @@ export function parseUrl(text: string) {
 	}
 }
 
+/** The name in the address of a link. */
+export const slugOf = (url: string) => {
+	const path = new URL(url).pathname.slice(1).replace(/\/+$/, "");
+	try {
+		return decodeURIComponent(path);
+	} catch {
+		return path;
+	}
+};
+
 /** The address to send a visitor to, or null when Teensy must not open it. */
 export function safeDestination(url: string) {
 	// A few old links were saved without a protocol.

@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "@/ui/cn";
 
+/** The name of a link. It goes to the next line as a whole, and breaks only when it is longer than a line. */
+export const Name = ({ children }: { children: ReactNode }) => (
+	<span className="inline-block max-w-full">{children}</span>
+);
+
 /** The big heading of the right pane. With a `host` it shows a short link. */
 export const Title = ({
 	host,
@@ -19,7 +24,7 @@ export const Title = ({
 	>
 		{host && <span className="font-normal text-dim">{host}/</span>}
 		{host && <wbr />}
-		{children}
+		{host ? <Name>{children}</Name> : children}
 	</h2>
 );
 

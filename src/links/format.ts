@@ -1,5 +1,5 @@
 import type { Link } from "./functions";
-import { DAY, HOUR, parseUrl } from "./rules";
+import { DAY, HOUR, parseUrl, slugOf } from "./rules";
 
 export const pretty = (url: string) =>
 	url
@@ -30,6 +30,15 @@ export const plural = (n: number, one: string, many = `${one}s`) =>
 
 export const sum = (days: number[]) => days.reduce((a, b) => a + b, 0);
 
+/** The one of `links` that this address opens. */
+export function linkAt(url: string, links: Link[], host: string) {
+	const alias = parseUrl(url) && slugOf(url);
+	return links.find(
+		(l) =>
+			l.alias === alias && site(`https://${l.domain ?? host}`) === site(url),
+	);
+}
+
 export const byUse = (links: Link[]) =>
 	links.toSorted((a, b) => sum(b.days) - sum(a.days) || b.id - a.id);
 
@@ -52,6 +61,13 @@ const span = (ms: number) =>
 	ms < DAY
 		? plural(Math.ceil(ms / HOUR), "hour")
 		: plural(Math.ceil(ms / DAY), "day");
+
+export const hasExpired = ({ expiresAt }: Link) =>
+	expiresAt !== null && expiresAt <= Date.now();
+
+/** Whether a link still sends people to this address. */
+export const leadsTo = (url: string) => (link: Link) =>
+	link.url === url && !hasExpired(link);
 
 /** How long ago it stopped working, or "" while it works. */
 export function expiredAgo({ expiresAt }: Link) {

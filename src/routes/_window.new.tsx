@@ -1,14 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { asText } from "@/window/view";
+import { newSearch } from "@/window/view";
 import { pageHead } from "./-page-head";
 
-type Search = { name?: string };
-
 export const Route = createFileRoute("/_window/new")({
-	validateSearch: (search: Record<string, unknown>): Search => ({
-		/** What the link will be called, such as from the page of a link that does not exist. */
-		name: asText(search.name),
-	}),
+	validateSearch: newSearch,
 	head: () =>
 		pageHead({
 			title: "New link - Teensy",

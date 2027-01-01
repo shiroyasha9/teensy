@@ -16,6 +16,7 @@ import { cn } from "@/ui/cn";
 import { Hand } from "@/ui/hand";
 import { Wordmark } from "@/ui/wordmark";
 import { Footer } from "./about";
+import { Name } from "./title";
 
 type Kind = "locked" | "expired" | "missing" | "blocked";
 
@@ -136,7 +137,7 @@ function Stopped({
 			title: (
 				<>
 					Nothing at {host}/<wbr />
-					{slug}
+					<Name>{slug}</Name>
 				</>
 			),
 			text: "Check the spelling. Capital letters count.",
@@ -151,7 +152,7 @@ function Stopped({
 					href={free ? claimPath(slug) : "/"}
 					className={`${buttonClass("quiet")} mt-3`}
 				>
-					{free ? "Create a link with this name" : "Create your own short link"}
+					{free ? "Create a link with this name" : "Create your own link"}
 				</a>
 			)}
 		</>
@@ -204,7 +205,7 @@ function Locked({
 				title={
 					<>
 						{host}/<wbr />
-						{slug} needs a password
+						<Name>{slug}</Name> needs a password
 					</>
 				}
 				text="Ask the person who sent you the link."

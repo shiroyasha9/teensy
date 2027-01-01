@@ -7,7 +7,7 @@ import {
 import { useState } from "react";
 import { copyAndTell, copyText } from "@/ui/copy-text";
 import { toast } from "@/ui/toast";
-import { expiredAgo, pathOf, plural, site } from "./format";
+import { hasExpired, pathOf, plural, site } from "./format";
 import {
 	create,
 	getHome,
@@ -93,7 +93,7 @@ export function useLinks() {
 		links,
 		short,
 		open(link: Link) {
-			const expired = !!expiredAgo(link);
+			const expired = hasExpired(link);
 			const target = expired ? link.fallback : link.url;
 			const url = target && safeDestination(target);
 			// Your own locked link needs no password: you made it.
@@ -191,7 +191,8 @@ export function useLinks() {
 			toast(`Saved ${change.alias}`);
 			return result;
 		},
-		remove(link: Link) {
+		/** `onBack` runs once it is back in the list, because someone undid this. */
+		remove(link: Link, onBack: () => void) {
 			const at = links.indexOf(link);
 			const putBack = () =>
 				setLinks((all) =>
@@ -215,6 +216,7 @@ export function useLinks() {
 				const back = await restore({ data: link.id }).catch(() => null);
 				if (back?.ok) {
 					putBack();
+					onBack();
 				} else {
 					toast(back?.message ?? FAILED.message);
 				}

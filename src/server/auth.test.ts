@@ -32,6 +32,7 @@ beforeAll(async () => {
 	auth = authFor(db, {
 		google: { clientId: "id", clientSecret: "secret" },
 		sample: false,
+		usernames: true,
 	});
 });
 afterAll(() => client.close());
@@ -72,6 +73,19 @@ async function send(
 	);
 	return { response, cookie: cookiesOf(response), status: response.status };
 }
+
+test("lets nobody in with a username where only Google is on", async () => {
+	await signUp("asha");
+	const both = auth;
+	auth = authFor(db, { google: null, sample: false, usernames: false });
+	try {
+		expect((await signUp("ravi")).status).toBe(404);
+		expect((await signIn("asha")).status).toBe(404);
+	} finally {
+		auth = both;
+	}
+	expect(await db.$count(users)).toBe(1);
+});
 
 const signUp = (username: string, more: object = {}, ip?: string) =>
 	send("/sign-up/email", {

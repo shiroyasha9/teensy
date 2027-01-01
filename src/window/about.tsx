@@ -28,7 +28,7 @@ const Icon = ({ path }: { path?: string }) =>
 		<Coffee size={18} strokeWidth={2} className="flex-none" />
 	);
 
-export const About = () => (
+export const About = ({ usernames }: { usernames: boolean }) => (
 	<>
 		<header className="grid justify-items-start gap-3">
 			<Hand className="-ml-1.5 size-[72px]" />
@@ -73,9 +73,11 @@ export const About = () => (
 				The time, not who opened it
 			</Fact>
 			<Fact name="Saved when you use Google">Your name, email and photo</Fact>
-			<Fact name="Saved when you use a username">
-				Your username, and your password in scrambled form
-			</Fact>
+			{usernames && (
+				<Fact name="Saved when you use a username">
+					Your username, and your password in scrambled form
+				</Fact>
+			)}
 		</dl>
 	</>
 );

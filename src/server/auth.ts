@@ -11,7 +11,7 @@ import { username } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { nanoid } from "nanoid";
 import { type Db, db } from "./db";
-import { env, hasSamples, isPreview } from "./env";
+import { env, hasSamples, hasUsernames, isPreview } from "./env";
 import { clearTries, giveBack, takeTry } from "./rate-limit";
 import {
 	isFresh,
@@ -92,7 +92,11 @@ type Google = { clientId: string; clientSecret: string };
 
 export const authFor = (
 	db: Db,
-	{ google, sample }: { google: Google | null; sample: boolean },
+	{
+		google,
+		sample,
+		usernames,
+	}: { google: Google | null; sample: boolean; usernames: boolean },
 ) =>
 	betterAuth({
 		baseURL: env.BETTER_AUTH_URL,
@@ -118,6 +122,7 @@ export const authFor = (
 		advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } },
 		// Nothing here uses these, and they would go around the limits below.
 		disabledPaths: [
+			...(usernames ? [] : ["/sign-in/username", "/sign-up/email"]),
 			"/change-password",
 			"/is-username-available",
 			"/sign-in/email",
@@ -217,4 +222,5 @@ export const auth = authFor(db, {
 		? { clientId: env.GOOGLE_ID, clientSecret: env.GOOGLE_SECRET }
 		: null,
 	sample: hasSamples,
+	usernames: hasUsernames,
 });

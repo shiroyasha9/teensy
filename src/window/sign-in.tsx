@@ -35,9 +35,13 @@ export const SecretField = ({
 );
 
 /** For someone new (`joining`) and for someone who comes back. */
+const JOIN = "It’s free. Links you made in this browser move into it.";
+const SIGN_IN = "Sign in to see and change your links.";
+
 export function SignIn({
 	joining,
 	why,
+	usernames,
 	busy,
 	session,
 	onGoogle,
@@ -46,6 +50,8 @@ export function SignIn({
 	joining: boolean;
 	/** What they wanted, when that needs an account. */
 	why?: string;
+	/** Off on the live site, where Google is the only way in. */
+	usernames: boolean;
 	busy: boolean;
 	session: Session;
 	onGoogle: () => void;
@@ -76,10 +82,8 @@ export function SignIn({
 			<header>
 				<Title>{joining ? "Create an account" : "Sign in"}</Title>
 				<p className="mt-2 text-dim">
-					{why ??
-						(joining
-							? "It’s free. Links you made in this browser move into it."
-							: "Sign in to see and change your links.")}
+					{why ?? (joining ? JOIN : SIGN_IN)}
+					{!usernames && " New here? Signing in creates your account."}
 				</p>
 			</header>
 			<Button
@@ -90,54 +94,58 @@ export function SignIn({
 				<GoogleMark />
 				{busy ? "Waiting for Google…" : "Continue with Google"}
 			</Button>
-			<p className="flex items-center gap-3 text-dim before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
-				or
-			</p>
-			<form
-				onSubmit={send}
-				onChange={() => setProblem("")}
-				className="grid gap-4"
-			>
-				<SecretField
-					label="Username"
-					name="username"
-					autoComplete="username"
-					data-first
-					value={username}
-					onValue={setUsername}
-				/>
-				<SecretField
-					label="Password"
-					name="password"
-					type="password"
-					autoComplete={joining ? "new-password" : "current-password"}
-					value={password}
-					onValue={setPassword}
-				/>
-				<div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
-					<Button type="submit" look="quiet" disabled={sending}>
-						{sending ? "One moment…" : verb}
-					</Button>
-					<p role="status" className="flex-1 text-bad">
-						{problem}
+			{usernames && (
+				<>
+					<p className="flex items-center gap-3 text-dim before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+						or
 					</p>
-				</div>
-			</form>
-			<p className="text-dim">
-				{joining
-					? "If you forget your password, Teensy can’t reset it. To be safe, connect Google in your account afterwards."
-					: `Forgot your password? If you connected Google, sign in with it, then set a new password in your account within ${FRESH_MINUTES} minutes.`}
-			</p>
-			<p>
-				{joining ? "Have an account already?" : "New here?"}{" "}
-				<button
-					type="button"
-					onClick={onSwitch}
-					className="min-h-8 font-semibold underline underline-offset-3 max-phone:min-h-11"
-				>
-					{joining ? "Sign in" : "Create an account"}
-				</button>
-			</p>
+					<form
+						onSubmit={send}
+						onChange={() => setProblem("")}
+						className="grid gap-4"
+					>
+						<SecretField
+							label="Username"
+							name="username"
+							autoComplete="username"
+							data-first
+							value={username}
+							onValue={setUsername}
+						/>
+						<SecretField
+							label="Password"
+							name="password"
+							type="password"
+							autoComplete={joining ? "new-password" : "current-password"}
+							value={password}
+							onValue={setPassword}
+						/>
+						<div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
+							<Button type="submit" look="quiet" disabled={sending}>
+								{sending ? "One moment…" : verb}
+							</Button>
+							<p role="status" className="flex-1 text-bad">
+								{problem}
+							</p>
+						</div>
+					</form>
+					<p className="text-dim">
+						{joining
+							? "If you forget your password, Teensy can’t reset it. To be safe, connect Google in your account afterwards."
+							: `Forgot your password? If you connected Google, sign in with it, then set a new password in your account within ${FRESH_MINUTES} minutes.`}
+					</p>
+					<p>
+						{joining ? "Have an account already?" : "New here?"}{" "}
+						<button
+							type="button"
+							onClick={onSwitch}
+							className="min-h-8 font-semibold underline underline-offset-3 max-phone:min-h-11"
+						>
+							{joining ? "Sign in" : "Create an account"}
+						</button>
+					</p>
+				</>
+			)}
 		</>
 	);
 }
